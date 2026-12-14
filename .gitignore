@@ -1,0 +1,12 @@
+.godot/
+.import/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+.pytest_cache/
+.vscode/
+.DS_Store
