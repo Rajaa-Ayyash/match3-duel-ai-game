@@ -1,0 +1,209 @@
+[gd_scene load_steps=2 format=3 uid="uid://cm6v05kuvac6i"]
+
+[ext_resource type="Script" uid="uid://jgagn2cs7lmk" path="res://scripts/ui/how_to_play.gd" id="1_s"]
+
+[node name="HowToPlay" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_s")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.101961, 0.0627451, 0.2, 1)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 120
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 120
+theme_override_constants/margin_bottom = 24
+
+[node name="VBox" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.35, 1)
+theme_override_font_sizes/font_size = 56
+horizontal_alignment = 1
+text = "How to Play"
+
+[node name="Scroll" type="ScrollContainer" parent="Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Panel" type="PanelContainer" parent="Margin/VBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Content" type="VBoxContainer" parent="Margin/VBox/Scroll/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BasicsTitle" type="Label" parent="Margin/VBox/Scroll/Panel/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.35, 1)
+theme_override_font_sizes/font_size = 28
+text = "The Basics"
+autowrap_mode = 3
+
+[node name="Basics" type="Label" parent="Margin/VBox/Scroll/Panel/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "• Swap two neighbouring gems (left, right, up or down).
+• Line up 3 or more of the same gem to make a match.
+• You have 30 seconds per turn. Out of time = your turn is skipped.
+• Wrong swaps are undone and do not cost your turn."
+autowrap_mode = 3
+
+[node name="GemsTitle" type="Label" parent="Margin/VBox/Scroll/Panel/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.35, 1)
+theme_override_font_sizes/font_size = 28
+text = "The Gems"
+autowrap_mode = 3
+
+[node name="FireRow" type="HBoxContainer" parent="Margin/VBox/Scroll/Panel/Content"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Swatch" type="ColorRect" parent="Margin/VBox/Scroll/Panel/Content/FireRow"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(0.92, 0.33, 0.25, 1)
+
+[node name="Text" type="Label" parent="Margin/VBox/Scroll/Panel/Content/FireRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Fire: 3 damage to the opponent (shield blocks it first) — per gem matched"
+autowrap_mode = 3
+
+[node name="WaterRow" type="HBoxContainer" parent="Margin/VBox/Scroll/Panel/Content"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Swatch" type="ColorRect" parent="Margin/VBox/Scroll/Panel/Content/WaterRow"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(0.25, 0.55, 0.95, 1)
+
+[node name="Text" type="Label" parent="Margin/VBox/Scroll/Panel/Content/WaterRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Water: +2 Shield for you — per gem matched"
+autowrap_mode = 3
+
+[node name="NatureRow" type="HBoxContainer" parent="Margin/VBox/Scroll/Panel/Content"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Swatch" type="ColorRect" parent="Margin/VBox/Scroll/Panel/Content/NatureRow"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(0.3, 0.8, 0.4, 1)
+
+[node name="Text" type="Label" parent="Margin/VBox/Scroll/Panel/Content/NatureRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Nature: +2 Health for you — per gem matched"
+autowrap_mode = 3
+
+[node name="LightningRow" type="HBoxContainer" parent="Margin/VBox/Scroll/Panel/Content"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Swatch" type="ColorRect" parent="Margin/VBox/Scroll/Panel/Content/LightningRow"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(0.98, 0.85, 0.25, 1)
+
+[node name="Text" type="Label" parent="Margin/VBox/Scroll/Panel/Content/LightningRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Lightning: 2 damage that ignores the shield — per gem matched"
+autowrap_mode = 3
+
+[node name="MagicRow" type="HBoxContainer" parent="Margin/VBox/Scroll/Panel/Content"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Swatch" type="ColorRect" parent="Margin/VBox/Scroll/Panel/Content/MagicRow"]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(0.7, 0.4, 0.95, 1)
+
+[node name="Text" type="Label" parent="Margin/VBox/Scroll/Panel/Content/MagicRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "Magic: +2 Mana for you — per gem matched"
+autowrap_mode = 3
+
+[node name="Example" type="Label" parent="Margin/VBox/Scroll/Panel/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.7, 0.9, 1)
+theme_override_font_sizes/font_size = 20
+text = "Example: matching 3 Fire = 9 damage, 4 Fire = 12, 5 Fire = 15."
+autowrap_mode = 3
+
+[node name="StatsTitle" type="Label" parent="Margin/VBox/Scroll/Panel/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.35, 1)
+theme_override_font_sizes/font_size = 28
+text = "Health, Shield & Mana"
+autowrap_mode = 3
+
+[node name="Stats" type="Label" parent="Margin/VBox/Scroll/Panel/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "• Everyone starts with 100 Health, 0 Shield and 0 Mana.
+• Limits: Health 100, Shield 30, Mana 30.
+• Special Attack: spend 20 Mana to deal 15 damage instead of swapping."
+autowrap_mode = 3
+
+[node name="WinTitle" type="Label" parent="Margin/VBox/Scroll/Panel/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.35, 1)
+theme_override_font_sizes/font_size = 28
+text = "Winning"
+autowrap_mode = 3
+
+[node name="Win" type="Label" parent="Margin/VBox/Scroll/Panel/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "• Bring your opponent's Health to 0 to win.
+• After 30 rounds, the player with more Health wins (then Shield). Equal = draw.
+• Stuck? Press AI Chat during the game and ask the assistant!"
+autowrap_mode = 3
+
+[node name="BackButton" type="Button" parent="Margin/VBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Main Menu"
+
+[connection signal="pressed" from="Margin/VBox/BackButton" to="." method="_on_back_button_pressed"]
