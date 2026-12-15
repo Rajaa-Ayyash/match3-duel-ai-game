@@ -1,8 +1,45 @@
-[gd_scene load_steps=2 format=3 uid="uid://xybehpxf0e6j"]
+[gd_scene format=3 uid="uid://xybehpxf0e6j"]
 
 [ext_resource type="Script" uid="uid://bv5wobwrkax5d" path="res://scripts/ui/gameplay.gd" id="1_gp"]
 
-[node name="Gameplay" type="Control"]
+[sub_resource type="StyleBoxFlat" id="fill_health"]
+bg_color = Color(0.3, 0.8, 0.4, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="fill_shield"]
+bg_color = Color(0.25, 0.55, 0.95, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="fill_mana"]
+bg_color = Color(0.7, 0.4, 0.95, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="overlay_panel"]
+content_margin_left = 40.0
+content_margin_top = 32.0
+content_margin_right = 40.0
+content_margin_bottom = 32.0
+bg_color = Color(0.13, 0.09, 0.26, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.82, 0.35, 0.6)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[node name="Gameplay" type="Control" unique_id=1702122639]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -11,7 +48,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_gp")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="ColorRect" parent="." unique_id=1949383559]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -21,7 +58,169 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.0627451, 0.105882, 0.2, 1)
 
-[node name="CenterContainer" type="CenterContainer" parent="."]
+[node name="Margin" type="MarginContainer" parent="." unique_id=411676498]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 16
+
+[node name="VBox" type="VBoxContainer" parent="Margin" unique_id=935137425]
+layout_mode = 2
+
+[node name="TopBar" type="HBoxContainer" parent="Margin/VBox" unique_id=1838835923]
+layout_mode = 2
+
+[node name="RoundLabel" type="Label" parent="Margin/VBox/TopBar" unique_id=1653534984]
+layout_mode = 2
+text = "Round 1 / 30"
+
+[node name="TurnLabel" type="Label" parent="Margin/VBox/TopBar" unique_id=1027673736]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.82, 0.35, 1)
+text = "Your Turn"
+horizontal_alignment = 1
+
+[node name="TimerLabel" type="Label" parent="Margin/VBox/TopBar" unique_id=1128055583]
+layout_mode = 2
+text = "Time: 30s"
+
+[node name="Main" type="HBoxContainer" parent="Margin/VBox" unique_id=574625443]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 24
+
+[node name="PlayerPanel" type="PanelContainer" parent="Margin/VBox/Main" unique_id=449547279]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+
+[node name="Stats" type="VBoxContainer" parent="Margin/VBox/Main/PlayerPanel" unique_id=2141214467]
+layout_mode = 2
+
+[node name="NameLabel" type="Label" parent="Margin/VBox/Main/PlayerPanel/Stats" unique_id=275499122]
+layout_mode = 2
+text = "You"
+horizontal_alignment = 1
+
+[node name="HealthLabel" type="Label" parent="Margin/VBox/Main/PlayerPanel/Stats" unique_id=1671713955]
+layout_mode = 2
+text = "Health: 100"
+
+[node name="HealthBar" type="ProgressBar" parent="Margin/VBox/Main/PlayerPanel/Stats" unique_id=1691343489]
+layout_mode = 2
+theme_override_styles/fill = SubResource("fill_health")
+value = 100.0
+show_percentage = false
+
+[node name="ShieldLabel" type="Label" parent="Margin/VBox/Main/PlayerPanel/Stats" unique_id=618464759]
+layout_mode = 2
+text = "Shield: 0"
+
+[node name="ShieldBar" type="ProgressBar" parent="Margin/VBox/Main/PlayerPanel/Stats" unique_id=855911765]
+layout_mode = 2
+theme_override_styles/fill = SubResource("fill_shield")
+max_value = 30.0
+show_percentage = false
+
+[node name="ManaLabel" type="Label" parent="Margin/VBox/Main/PlayerPanel/Stats" unique_id=2122785322]
+layout_mode = 2
+text = "Mana: 0"
+
+[node name="ManaBar" type="ProgressBar" parent="Margin/VBox/Main/PlayerPanel/Stats" unique_id=1704501673]
+layout_mode = 2
+theme_override_styles/fill = SubResource("fill_mana")
+max_value = 30.0
+show_percentage = false
+
+[node name="ScoreLabel" type="Label" parent="Margin/VBox/Main/PlayerPanel/Stats" unique_id=327202019]
+layout_mode = 2
+text = "Score: 0"
+
+[node name="BoardArea" type="CenterContainer" parent="Margin/VBox/Main" unique_id=219612942]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Board" type="GridContainer" parent="Margin/VBox/Main/BoardArea" unique_id=1286256323]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 8
+
+[node name="OpponentPanel" type="PanelContainer" parent="Margin/VBox/Main" unique_id=1276251010]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+
+[node name="Stats" type="VBoxContainer" parent="Margin/VBox/Main/OpponentPanel" unique_id=1080968040]
+layout_mode = 2
+
+[node name="NameLabel" type="Label" parent="Margin/VBox/Main/OpponentPanel/Stats" unique_id=72646660]
+layout_mode = 2
+text = "Opponent"
+horizontal_alignment = 1
+
+[node name="HealthLabel" type="Label" parent="Margin/VBox/Main/OpponentPanel/Stats" unique_id=1534291591]
+layout_mode = 2
+text = "Health: 100"
+
+[node name="HealthBar" type="ProgressBar" parent="Margin/VBox/Main/OpponentPanel/Stats" unique_id=139628171]
+layout_mode = 2
+theme_override_styles/fill = SubResource("fill_health")
+value = 100.0
+show_percentage = false
+
+[node name="ShieldLabel" type="Label" parent="Margin/VBox/Main/OpponentPanel/Stats" unique_id=893015645]
+layout_mode = 2
+text = "Shield: 0"
+
+[node name="ShieldBar" type="ProgressBar" parent="Margin/VBox/Main/OpponentPanel/Stats" unique_id=388096415]
+layout_mode = 2
+theme_override_styles/fill = SubResource("fill_shield")
+max_value = 30.0
+show_percentage = false
+
+[node name="ManaLabel" type="Label" parent="Margin/VBox/Main/OpponentPanel/Stats" unique_id=725082350]
+layout_mode = 2
+text = "Mana: 0"
+
+[node name="ManaBar" type="ProgressBar" parent="Margin/VBox/Main/OpponentPanel/Stats" unique_id=1488844128]
+layout_mode = 2
+theme_override_styles/fill = SubResource("fill_mana")
+max_value = 30.0
+show_percentage = false
+
+[node name="ScoreLabel" type="Label" parent="Margin/VBox/Main/OpponentPanel/Stats" unique_id=181070621]
+layout_mode = 2
+text = "Score: 0"
+
+[node name="ActionBar" type="HBoxContainer" parent="Margin/VBox" unique_id=403643372]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="SpecialAttackButton" type="Button" parent="Margin/VBox/ActionBar" unique_id=368324696]
+layout_mode = 2
+tooltip_text = "Costs 20 Mana: deals 15 damage instead of swapping"
+disabled = true
+text = "Special Attack"
+
+[node name="AIChatButton" type="Button" parent="Margin/VBox/ActionBar" unique_id=479683215]
+layout_mode = 2
+text = "AI Chat"
+
+[node name="PauseButton" type="Button" parent="Margin/VBox/ActionBar" unique_id=659290399]
+layout_mode = 2
+text = "Pause"
+
+[node name="PauseOverlay" type="Control" parent="." unique_id=962740489]
+process_mode = 3
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -29,16 +228,111 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer"]
+[node name="Dim" type="ColorRect" parent="PauseOverlay" unique_id=450806720]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Center" type="CenterContainer" parent="PauseOverlay" unique_id=1532833689]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="PauseOverlay/Center" unique_id=1137339030]
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("overlay_panel")
+
+[node name="VBox" type="VBoxContainer" parent="PauseOverlay/Center/Panel" unique_id=1408900461]
 layout_mode = 2
 
-[node name="Title" type="Label" parent="CenterContainer/VBoxContainer"]
+[node name="Title" type="Label" parent="PauseOverlay/Center/Panel/VBox" unique_id=2012652928]
 layout_mode = 2
-text = "Game Screen (coming soon)"
+theme_override_colors/font_color = Color(1, 0.82, 0.35, 1)
+theme_override_font_sizes/font_size = 48
+text = "Paused"
 horizontal_alignment = 1
 
-[node name="BackButton" type="Button" parent="CenterContainer/VBoxContainer"]
+[node name="ResumeButton" type="Button" parent="PauseOverlay/Center/Panel/VBox" unique_id=1503935379]
+layout_mode = 2
+text = "Resume"
+
+[node name="PauseMenuButton" type="Button" parent="PauseOverlay/Center/Panel/VBox" unique_id=825797773]
 layout_mode = 2
 text = "Main Menu"
 
-[connection signal="pressed" from="CenterContainer/VBoxContainer/BackButton" to="." method="_on_back_button_pressed"]
+[node name="GameOverOverlay" type="Control" parent="." unique_id=1562613641]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="GameOverOverlay" unique_id=2041982989]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Center" type="CenterContainer" parent="GameOverOverlay" unique_id=1916774676]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="GameOverOverlay/Center" unique_id=1978845522]
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("overlay_panel")
+
+[node name="VBox" type="VBoxContainer" parent="GameOverOverlay/Center/Panel" unique_id=1619733960]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="GameOverOverlay/Center/Panel/VBox" unique_id=1610134105]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.82, 0.35, 1)
+theme_override_font_sizes/font_size = 48
+text = "You Win!"
+horizontal_alignment = 1
+
+[node name="Summary" type="Label" parent="GameOverOverlay/Center/Panel/VBox" unique_id=497088148]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "You: Health 100 · Shield 0 · Mana 0 · Score 0
+Opponent: Health 0 · Shield 0 · Mana 0 · Score 0"
+horizontal_alignment = 1
+
+[node name="AnalysisButton" type="Button" parent="GameOverOverlay/Center/Panel/VBox" unique_id=1532329599]
+layout_mode = 2
+text = "AI Match Analysis"
+
+[node name="RematchButton" type="Button" parent="GameOverOverlay/Center/Panel/VBox" unique_id=822080936]
+layout_mode = 2
+text = "Rematch"
+
+[node name="ResultMenuButton" type="Button" parent="GameOverOverlay/Center/Panel/VBox" unique_id=1152499790]
+layout_mode = 2
+text = "Main Menu"
+
+[connection signal="pressed" from="Margin/VBox/ActionBar/SpecialAttackButton" to="." method="_on_special_attack_button_pressed"]
+[connection signal="pressed" from="Margin/VBox/ActionBar/AIChatButton" to="." method="_on_ai_chat_button_pressed"]
+[connection signal="pressed" from="Margin/VBox/ActionBar/PauseButton" to="." method="_on_pause_button_pressed"]
+[connection signal="pressed" from="PauseOverlay/Center/Panel/VBox/ResumeButton" to="." method="_on_resume_button_pressed"]
+[connection signal="pressed" from="PauseOverlay/Center/Panel/VBox/PauseMenuButton" to="." method="_on_main_menu_button_pressed"]
+[connection signal="pressed" from="GameOverOverlay/Center/Panel/VBox/AnalysisButton" to="." method="_on_analysis_button_pressed"]
+[connection signal="pressed" from="GameOverOverlay/Center/Panel/VBox/RematchButton" to="." method="_on_rematch_button_pressed"]
+[connection signal="pressed" from="GameOverOverlay/Center/Panel/VBox/ResultMenuButton" to="." method="_on_main_menu_button_pressed"]

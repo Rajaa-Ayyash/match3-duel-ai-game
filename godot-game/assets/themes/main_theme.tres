@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=6 format=3 uid="uid://cajgbhsw8bhil"]
+[gd_resource type="Theme" format=3 uid="uid://cajgbhsw8bhil"]
 
 [sub_resource type="StyleBoxFlat" id="button_focus"]
 draw_center = false
