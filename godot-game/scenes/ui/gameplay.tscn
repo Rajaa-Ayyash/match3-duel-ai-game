@@ -328,6 +328,158 @@ text = "Rematch"
 layout_mode = 2
 text = "Main Menu"
 
+[node name="ChatWindow" type="Control" parent="." unique_id=455845126]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Center" type="CenterContainer" parent="ChatWindow" unique_id=1634693160]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="ChatWindow/Center" unique_id=867911009]
+custom_minimum_size = Vector2(520, 560)
+layout_mode = 2
+theme_override_styles/panel = SubResource("overlay_panel")
+
+[node name="VBox" type="VBoxContainer" parent="ChatWindow/Center/Panel" unique_id=1620304717]
+layout_mode = 2
+
+[node name="Header" type="HBoxContainer" parent="ChatWindow/Center/Panel/VBox" unique_id=1459734042]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="ChatWindow/Center/Panel/VBox/Header" unique_id=96343457]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.82, 0.35, 1)
+text = "AI Assistant"
+
+[node name="CloseButton" type="Button" parent="ChatWindow/Center/Panel/VBox/Header" unique_id=94622577]
+layout_mode = 2
+text = "X"
+
+[node name="Messages" type="ScrollContainer" parent="ChatWindow/Center/Panel/VBox" unique_id=383946889]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="MessageList" type="VBoxContainer" parent="ChatWindow/Center/Panel/VBox/Messages" unique_id=967155278]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="StatusLabel" type="Label" parent="ChatWindow/Center/Panel/VBox" unique_id=445634324]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.7, 0.9, 1)
+theme_override_font_sizes/font_size = 20
+text = "AI is thinking..."
+
+[node name="RetryButton" type="Button" parent="ChatWindow/Center/Panel/VBox" unique_id=683020702]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 0
+text = "Try again"
+
+[node name="InputRow" type="HBoxContainer" parent="ChatWindow/Center/Panel/VBox" unique_id=2010157023]
+layout_mode = 2
+
+[node name="MessageInput" type="LineEdit" parent="ChatWindow/Center/Panel/VBox/InputRow" unique_id=284599961]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+placeholder_text = "Ask about the rules..."
+max_length = 300
+
+[node name="SendButton" type="Button" parent="ChatWindow/Center/Panel/VBox/InputRow" unique_id=296901661]
+layout_mode = 2
+text = "Send"
+
+[node name="AnalysisWindow" type="Control" parent="." unique_id=1878177470]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="AnalysisWindow" unique_id=1806075039]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Center" type="CenterContainer" parent="AnalysisWindow" unique_id=1897765184]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="AnalysisWindow/Center" unique_id=424992800]
+custom_minimum_size = Vector2(620, 560)
+layout_mode = 2
+theme_override_styles/panel = SubResource("overlay_panel")
+
+[node name="VBox" type="VBoxContainer" parent="AnalysisWindow/Center/Panel" unique_id=914792204]
+layout_mode = 2
+
+[node name="Header" type="HBoxContainer" parent="AnalysisWindow/Center/Panel/VBox" unique_id=1353097276]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="AnalysisWindow/Center/Panel/VBox/Header" unique_id=898016268]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.82, 0.35, 1)
+theme_override_font_sizes/font_size = 36
+text = "Match Analysis"
+
+[node name="CloseButton" type="Button" parent="AnalysisWindow/Center/Panel/VBox/Header" unique_id=1504908830]
+layout_mode = 2
+text = "X"
+
+[node name="Content" type="ScrollContainer" parent="AnalysisWindow/Center/Panel/VBox" unique_id=857066367]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="AnalysisText" type="RichTextLabel" parent="AnalysisWindow/Center/Panel/VBox/Content" unique_id=572437478]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/normal_font_size = 22
+theme_override_font_sizes/bold_font_size = 24
+bbcode_enabled = true
+fit_content = true
+
+[node name="StatusLabel" type="Label" parent="AnalysisWindow/Center/Panel/VBox" unique_id=1948064609]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.7, 0.9, 1)
+theme_override_font_sizes/font_size = 20
+text = "Analyzing your match..."
+
+[node name="RetryButton" type="Button" parent="AnalysisWindow/Center/Panel/VBox" unique_id=2117502845]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 0
+text = "Try again"
+
 [connection signal="pressed" from="Margin/VBox/ActionBar/SpecialAttackButton" to="." method="_on_special_attack_button_pressed"]
 [connection signal="pressed" from="Margin/VBox/ActionBar/AIChatButton" to="." method="_on_ai_chat_button_pressed"]
 [connection signal="pressed" from="Margin/VBox/ActionBar/PauseButton" to="." method="_on_pause_button_pressed"]
@@ -336,3 +488,9 @@ text = "Main Menu"
 [connection signal="pressed" from="GameOverOverlay/Center/Panel/VBox/AnalysisButton" to="." method="_on_analysis_button_pressed"]
 [connection signal="pressed" from="GameOverOverlay/Center/Panel/VBox/RematchButton" to="." method="_on_rematch_button_pressed"]
 [connection signal="pressed" from="GameOverOverlay/Center/Panel/VBox/ResultMenuButton" to="." method="_on_main_menu_button_pressed"]
+[connection signal="pressed" from="ChatWindow/Center/Panel/VBox/Header/CloseButton" to="." method="_on_close_chat_button_pressed"]
+[connection signal="pressed" from="ChatWindow/Center/Panel/VBox/RetryButton" to="." method="_on_retry_button_pressed"]
+[connection signal="text_submitted" from="ChatWindow/Center/Panel/VBox/InputRow/MessageInput" to="." method="_on_message_input_text_submitted"]
+[connection signal="pressed" from="ChatWindow/Center/Panel/VBox/InputRow/SendButton" to="." method="_on_send_button_pressed"]
+[connection signal="pressed" from="AnalysisWindow/Center/Panel/VBox/Header/CloseButton" to="." method="_on_close_analysis_button_pressed"]
+[connection signal="pressed" from="AnalysisWindow/Center/Panel/VBox/RetryButton" to="." method="_on_analysis_retry_button_pressed"]
