@@ -1,6 +1,8 @@
-[gd_scene load_steps=2 format=3 uid="uid://bkotg1w5qys6"]
+[gd_scene format=3 uid="uid://bkotg1w5qys6"]
 
 [ext_resource type="Script" uid="uid://dexdtxsdcf3v6" path="res://scripts/ui/main_menu.gd" id="1_l6cm7"]
+[ext_resource type="Script" path="res://scripts/ui/magic_background.gd" id="magic_bg"]
+[ext_resource type="Script" path="res://scripts/ui/gem.gd" id="2_gem"]
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -11,7 +13,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_l6cm7")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -19,7 +21,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.101961, 0.0627451, 0.2, 1)
+script = ExtResource("magic_bg")
 
 [node name="CenterContainer" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -33,12 +35,49 @@ metadata/_edit_use_anchors_ = true
 [node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer"]
 layout_mode = 2
 
+[node name="Gems" type="HBoxContainer" parent="CenterContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="Gem0" type="Control" parent="CenterContainer/VBoxContainer/Gems"]
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2_gem")
+element = 0
+
+[node name="Gem1" type="Control" parent="CenterContainer/VBoxContainer/Gems"]
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2_gem")
+element = 1
+
+[node name="Gem2" type="Control" parent="CenterContainer/VBoxContainer/Gems"]
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2_gem")
+element = 2
+
+[node name="Gem3" type="Control" parent="CenterContainer/VBoxContainer/Gems"]
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2_gem")
+element = 3
+
+[node name="Gem4" type="Control" parent="CenterContainer/VBoxContainer/Gems"]
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2_gem")
+element = 4
+
 [node name="Title" type="Label" parent="CenterContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.82, 0.35, 1)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.5)
-theme_override_constants/shadow_offset_x = 0
-theme_override_constants/shadow_offset_y = 5
+theme_type_variation = &"TitleLabel"
 theme_override_font_sizes/font_size = 72
 text = "Match-3 Duel"
 horizontal_alignment = 1

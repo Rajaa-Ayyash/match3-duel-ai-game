@@ -8,6 +8,13 @@ extends Control
 ## and listens to these signals:
 ##   special_attack_requested, ai_chat_requested,
 ##   analysis_requested, rematch_requested
+##   tile_pressed(row, col)            -> every click on a gem
+##   swap_requested(from, to)          -> player picked two neighbour gems (Vector2i col,row)
+## and can call shake_tile(row, col) when a move is not allowed,
+## and `await animate_match(cells)` (Array of Vector2i col,row) BEFORE sending
+## the new board, so matched gems pop with sparkles.
+## Damage / shield / heal / mana numbers and sounds appear automatically when
+## update_game_ui() sees a stat change.
 ##
 ## AI chat (Role 4 — AI Integration):
 ##   listen to chat_message_sent(message) -> send it to the AI backend
@@ -22,25 +29,21 @@ signal ai_chat_requested
 signal analysis_requested
 signal rematch_requested
 signal chat_message_sent(message: String)
+signal tile_pressed(row: int, col: int)
+signal swap_requested(from: Vector2i, to: Vector2i)
 
 const CHAT_BUBBLE_MAX_WIDTH := 340.0
-const PLAYER_BUBBLE_COLOR := Color(0.33, 0.2, 0.6)
-const AI_BUBBLE_COLOR := Color(0.18, 0.2, 0.32)
+const PLAYER_BUBBLE_COLOR := Color(0.42, 0.2, 0.62)
+const AI_BUBBLE_COLOR := Color(0.2, 0.12, 0.3)
 const ERROR_BUBBLE_COLOR := Color(0.55, 0.18, 0.2)
 
 const BOARD_SIZE := 8
-const GEM_SIZE := Vector2(60, 60)
+const GEM_SIZE := Vector2(56, 56)
 const SPECIAL_ATTACK_COST := 20
 const LOCAL_PLAYER_ID := 1
 
-# Tile ids from the team guide: 0 Fire, 1 Water, 2 Nature, 3 Lightning, 4 Magic
-const ELEMENT_COLORS := [
-	Color(0.92, 0.33, 0.25),
-	Color(0.25, 0.55, 0.95),
-	Color(0.3, 0.8, 0.4),
-	Color(0.98, 0.85, 0.25),
-	Color(0.7, 0.4, 0.95),
-]
+const ACTIVE_PANEL_BORDER := Color(1, 0.82, 0.35)
+const MAX_STATS := {"health": 100, "shield": 30, "mana": 30}
 
 @onready var board: GridContainer = %Board
 @onready var round_label: Label = $Margin/VBox/TopBar/RoundLabel
@@ -66,6 +69,11 @@ const ELEMENT_COLORS := [
 @onready var analysis_status: Label = $AnalysisWindow/Center/Panel/VBox/StatusLabel
 @onready var analysis_retry_button: Button = $AnalysisWindow/Center/Panel/VBox/RetryButton
 
+@onready var player_panel: PanelContainer = $Margin/VBox/Main/PlayerPanel
+@onready var opponent_panel: PanelContainer = $Margin/VBox/Main/OpponentPanel
+
+var _selected: Gem = null
+var _last_players: Array = []
 var _waiting_for_ai := false
 var _last_message := ""
 
@@ -80,11 +88,19 @@ func _ready() -> void:
 func update_game_ui(state: Dictionary) -> void:
 	round_label.text = "Round %d / 30" % state.get("round", 1)
 	var is_my_turn: bool = state.get("current_player_id", 1) == LOCAL_PLAYER_ID
-	turn_label.text = "Your Turn" if is_my_turn else "Opponent's Turn"
-	timer_label.text = "Time: %ds" % state.get("remaining_time", 30)
+	turn_label.text = "Your Turn" if is_my_turn else "%s's Turn" % GameMode.opponent_name()
+	var time_left: int = state.get("remaining_time", 30)
+	timer_label.text = "Time: %ds" % time_left
+	timer_label.modulate = Color(1, 0.45, 0.4) if time_left <= 10 else Color.WHITE
+	_highlight_panel(player_panel, is_my_turn)
+	_highlight_panel(opponent_panel, not is_my_turn)
 
 	var players: Array = state.get("players", [])
 	if players.size() >= 2:
+		if _last_players.size() >= 2:
+			_show_stat_changes(player_panel, _last_players[0], players[0])
+			_show_stat_changes(opponent_panel, _last_players[1], players[1])
+		_last_players = players.duplicate(true)
 		_show_player(player_stats, players[0])
 		_show_player(opponent_stats, players[1])
 		special_attack_button.disabled = not is_my_turn or players[0].get("mana", 0) < SPECIAL_ATTACK_COST
@@ -99,6 +115,7 @@ func show_game_over(winner_id: Variant, state: Dictionary) -> void:
 		result_title.text = "You Win!"
 	else:
 		result_title.text = "You Lose"
+	SoundManager.play("lose" if winner_id != LOCAL_PLAYER_ID and winner_id != null else "win")
 	var lines := []
 	for p in state.get("players", []):
 		lines.append("%s: Health %d · Shield %d · Mana %d · Score %d" % [
@@ -106,28 +123,153 @@ func show_game_over(winner_id: Variant, state: Dictionary) -> void:
 			p.get("mana", 0), p.get("score", 0)])
 	result_summary.text = "\n".join(lines)
 	game_over_overlay.show()
+	var panel: Control = $GameOverOverlay/Center/Panel
+	panel.pivot_offset = panel.size / 2.0
+	panel.scale = Vector2(0.7, 0.7)
+	panel.modulate.a = 0.0
+	var t := create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(panel, "scale", Vector2.ONE, 0.45)
+	t.tween_property(panel, "modulate:a", 1.0, 0.25)
+
+
+## Matched gems grow, fade and burst into sparkles. Role 2: `await` this,
+## then call update_game_ui() with the new board.
+func animate_match(cells: Array) -> void:
+	SoundManager.play("match", randf_range(0.95, 1.1))
+	var t := create_tween().set_parallel()
+	for cell in cells:
+		var gem := _gem_at(cell.y, cell.x)
+		if gem == null:
+			continue
+		Burst.spawn(self, gem.global_position + gem.size / 2.0, Gem.COLORS[maxi(gem.element, 0)])
+		t.tween_property(gem, "scale", Vector2(1.35, 1.35), 0.25)
+		t.tween_property(gem, "modulate:a", 0.0, 0.3)
+	await t.finished
+
+
+## Floating "-9" / "+4" above a player's panel, with a matching sound.
+func show_floating_text(panel: Control, text: String, color: Color, slot := 0) -> void:
+	var label := Label.new()
+	label.text = text
+	label.theme_type_variation = &"TitleLabel"
+	label.add_theme_font_size_override("font_size", 44)
+	label.add_theme_color_override("font_color", color)
+	label.top_level = true
+	label.z_index = 10
+	add_child(label)
+	label.global_position = panel.global_position + Vector2(panel.size.x / 2.0 - 30, panel.size.y * 0.42 + slot * 48)
+	var t := create_tween().set_parallel()
+	t.tween_property(label, "global_position:y", label.global_position.y - 70, 0.9).set_ease(Tween.EASE_OUT)
+	t.tween_property(label, "modulate:a", 0.0, 0.9).set_delay(0.35)
+	t.chain().tween_callback(label.queue_free)
+
+
+func _show_stat_changes(panel: Control, before: Dictionary, after: Dictionary) -> void:
+	var slot := 0
+	var dh: int = after.get("health", 0) - before.get("health", 0)
+	var ds: int = after.get("shield", 0) - before.get("shield", 0)
+	var dm: int = after.get("mana", 0) - before.get("mana", 0)
+	if dh < 0:
+		show_floating_text(panel, str(dh), Color(1, 0.35, 0.35), slot)
+		SoundManager.play("damage")
+		_shake_node(panel)
+		slot += 1
+	elif dh > 0:
+		show_floating_text(panel, "+%d" % dh, Color(0.4, 1, 0.55), slot)
+		SoundManager.play("heal")
+		slot += 1
+	if ds > 0:
+		show_floating_text(panel, "+%d" % ds, Color(0.45, 0.75, 1), slot)
+		SoundManager.play("shield")
+		slot += 1
+	if dm > 0:
+		show_floating_text(panel, "+%d" % dm, Color(0.8, 0.55, 1), slot)
+		SoundManager.play("mana")
+
+
+func _shake_node(node: Control) -> void:
+	var start := node.position
+	var t := create_tween()
+	for dx in [-10.0, 9.0, -6.0, 4.0, 0.0]:
+		t.tween_property(node, "position:x", start.x + dx, 0.05)
 
 
 # ---------- Drawing helpers ----------
 
 func _show_player(stats: VBoxContainer, p: Dictionary) -> void:
-	stats.get_node("NameLabel").text = p.get("name", "Player")
+	var player_name: String = p.get("name", "Player")
+	stats.get_node("NameLabel").text = player_name
+	stats.get_node("Avatar/Letter").text = player_name.left(1).to_upper()
 	for key in ["health", "shield", "mana"]:
 		var title: String = key.capitalize()
-		stats.get_node(title + "Label").text = "%s: %d" % [title, p.get(key, 0)]
-		stats.get_node(title + "Bar").value = p.get(key, 0)
+		stats.get_node(title + "Label").text = "%s  %d / %d" % [title, p.get(key, 0), MAX_STATS[key]]
+		var bar: ProgressBar = stats.get_node(title + "Bar")
+		create_tween().tween_property(bar, "value", float(p.get(key, 0)), 0.35)
 	stats.get_node("ScoreLabel").text = "Score: %d" % p.get("score", 0)
 
 
+func _highlight_panel(panel: PanelContainer, active: bool) -> void:
+	var style = panel.get_theme_stylebox("panel").duplicate()
+	if style is OrnateBox:
+		style.border_color = ACTIVE_PANEL_BORDER if active else Color(0.55, 0.45, 0.35, 0.7)
+		style.glow_color = Color(1, 0.75, 0.3, 0.4) if active else Color(0, 0, 0, 0)
+		style.glow_size = 16 if active else 0
+		style.border_width = 3 if active else 2
+	panel.add_theme_stylebox_override("panel", style)
+
+
 func _show_board(data: Array) -> void:
+	_selected = null
 	for child in board.get_children():
 		child.queue_free()
-	for row in data:
-		for tile in row:
-			var gem := ColorRect.new()
+	for r in data.size():
+		for c in data[r].size():
+			var gem := Gem.new()
 			gem.custom_minimum_size = GEM_SIZE
-			gem.color = ELEMENT_COLORS[tile] if tile >= 0 else Color(0, 0, 0, 0)
+			gem.element = data[r][c]
+			gem.row = r
+			gem.col = c
+			gem.pressed.connect(_on_gem_pressed.bind(gem))
 			board.add_child(gem)
+
+
+## Role 2 can call this when a swap is not allowed.
+func shake_tile(row: int, col: int) -> void:
+	var gem := _gem_at(row, col)
+	if gem:
+		gem.shake()
+		SoundManager.play("invalid")
+
+
+func _gem_at(row: int, col: int) -> Gem:
+	var i := row * BOARD_SIZE + col
+	if i < 0 or i >= board.get_child_count():
+		return null
+	return board.get_child(i) as Gem
+
+
+# First click selects a gem, a click on a neighbour asks to swap them.
+func _on_gem_pressed(row: int, col: int, gem: Gem) -> void:
+	tile_pressed.emit(row, col)
+	SoundManager.play("select", 1.0 + gem.element * 0.06)
+	if _selected == null:
+		_selected = gem
+		gem.selected = true
+		return
+	if _selected == gem:
+		gem.selected = false
+		_selected = null
+		return
+	var a := Vector2i(_selected.col, _selected.row)
+	var b := Vector2i(col, row)
+	_selected.selected = false
+	if abs(a.x - b.x) + abs(a.y - b.y) == 1:
+		_selected = null
+		SoundManager.play("swap")
+		swap_requested.emit(a, b)
+	else:
+		_selected = gem
+		gem.selected = true
 
 
 # Mock data in the shape of the team's game-state contract (page 10).
@@ -136,13 +278,13 @@ func _sample_state() -> Dictionary:
 	for r in BOARD_SIZE:
 		var row := []
 		for c in BOARD_SIZE:
-			row.append(randi() % ELEMENT_COLORS.size())
+			row.append(randi() % Gem.COLORS.size())
 		rows.append(row)
 	return {
 		"round": 1, "current_player_id": 1, "remaining_time": 30,
 		"players": [
 			{"id": 1, "name": "You", "health": 100, "shield": 0, "mana": 0, "score": 0},
-			{"id": 2, "name": "Opponent", "health": 100, "shield": 0, "mana": 0, "score": 0},
+			{"id": 2, "name": GameMode.opponent_name(), "health": 100, "shield": 0, "mana": 0, "score": 0},
 		],
 		"board": rows,
 	}
@@ -166,6 +308,7 @@ func _on_main_menu_button_pressed() -> void:
 
 
 func _on_special_attack_button_pressed() -> void:
+	SoundManager.play("special")
 	special_attack_requested.emit()
 
 
@@ -335,9 +478,23 @@ func _on_rematch_button_pressed() -> void:
 	get_tree().reload_current_scene()
 
 
-# Test only: press G while playing (debug build) to preview the Game Over panel.
+# Test only (debug build):  G = preview Game Over,  M = preview a match + damage.
 func _unhandled_key_input(event: InputEvent) -> void:
+	if OS.is_debug_build() and event is InputEventKey and event.pressed and event.keycode == KEY_M:
+		_demo_match()
 	if OS.is_debug_build() and event is InputEventKey and event.pressed and event.keycode == KEY_G:
 		var state := _sample_state()
 		state["players"][1]["health"] = 0
 		show_game_over(LOCAL_PLAYER_ID, state)
+
+
+func _demo_match() -> void:
+	var r := randi() % BOARD_SIZE
+	var c := randi() % (BOARD_SIZE - 2)
+	await animate_match([Vector2i(c, r), Vector2i(c + 1, r), Vector2i(c + 2, r)])
+	var state := _sample_state()
+	state["players"] = _last_players.duplicate(true)
+	state["players"][1]["health"] = maxi(state["players"][1]["health"] - 9, 0)
+	state["players"][0]["mana"] = mini(state["players"][0]["mana"] + 4, 30)
+	state["players"][0]["shield"] = mini(state["players"][0]["shield"] + 2, 30)
+	update_game_ui(state)

@@ -1,43 +1,76 @@
 [gd_scene format=3 uid="uid://xybehpxf0e6j"]
 
 [ext_resource type="Script" uid="uid://bv5wobwrkax5d" path="res://scripts/ui/gameplay.gd" id="1_gp"]
+[ext_resource type="Script" path="res://scripts/ui/magic_background.gd" id="magic_bg"]
+[ext_resource type="Script" path="res://scripts/ui/ornate_box.gd" id="ornate"]
 
 [sub_resource type="StyleBoxFlat" id="fill_health"]
-bg_color = Color(0.3, 0.8, 0.4, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
+bg_color = Color(0.86, 0.2, 0.3, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxFlat" id="fill_shield"]
-bg_color = Color(0.25, 0.55, 0.95, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
+bg_color = Color(0.25, 0.6, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxFlat" id="fill_mana"]
-bg_color = Color(0.7, 0.4, 0.95, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
+bg_color = Color(0.7, 0.4, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 
-[sub_resource type="StyleBoxFlat" id="overlay_panel"]
-content_margin_left = 40.0
-content_margin_top = 32.0
-content_margin_right = 40.0
-content_margin_bottom = 32.0
-bg_color = Color(0.13, 0.09, 0.26, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(1, 0.82, 0.35, 0.6)
-corner_radius_top_left = 20
-corner_radius_top_right = 20
-corner_radius_bottom_right = 20
-corner_radius_bottom_left = 20
+[sub_resource type="StyleBox" id="side_panel"]
+script = ExtResource("ornate")
+content_margin_left = 22.0
+content_margin_top = 22.0
+content_margin_right = 22.0
+content_margin_bottom = 22.0
+corner_radius = 12
+
+[sub_resource type="StyleBox" id="board_frame"]
+script = ExtResource("ornate")
+content_margin_left = 16.0
+content_margin_top = 16.0
+content_margin_right = 16.0
+content_margin_bottom = 16.0
+bg_color = Color(0.05, 0.02, 0.1, 0.88)
+bg_color_bottom = Color(0.02, 0.01, 0.05, 0.9)
+border_width = 3
+corner_radius = 14
+glow_color = Color(0.55, 0.25, 0.9, 0.35)
+glow_size = 18
+
+[sub_resource type="StyleBoxFlat" id="avatar"]
+bg_color = Color(0.3, 0.12, 0.5, 1)
+shadow_color = Color(0.6, 0.3, 0.95, 0.45)
+shadow_size = 12
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.86, 0.66, 0.3, 1)
+corner_radius_top_left = 52
+corner_radius_top_right = 52
+corner_radius_bottom_right = 52
+corner_radius_bottom_left = 52
+
+[sub_resource type="StyleBox" id="overlay_panel"]
+script = ExtResource("ornate")
+content_margin_left = 44.0
+content_margin_top = 36.0
+content_margin_right = 44.0
+content_margin_bottom = 36.0
+bg_color = Color(0.12, 0.06, 0.22, 0.98)
+border_width = 3
+corner_radius = 14
+glow_color = Color(1, 0.75, 0.3, 0.25)
+glow_size = 24
 
 [node name="Gameplay" type="Control" unique_id=1702122639]
 layout_mode = 3
@@ -48,7 +81,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_gp")
 
-[node name="Background" type="ColorRect" parent="." unique_id=1949383559]
+[node name="Background" type="Control" parent="." unique_id=1949383559]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -56,7 +89,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.0627451, 0.105882, 0.2, 1)
+script = ExtResource("magic_bg")
 
 [node name="Margin" type="MarginContainer" parent="." unique_id=411676498]
 layout_mode = 1
@@ -78,17 +111,21 @@ layout_mode = 2
 
 [node name="RoundLabel" type="Label" parent="Margin/VBox/TopBar" unique_id=1653534984]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.7, 0.9, 1)
+theme_override_font_sizes/font_size = 24
 text = "Round 1 / 30"
 
 [node name="TurnLabel" type="Label" parent="Margin/VBox/TopBar" unique_id=1027673736]
 layout_mode = 2
+theme_type_variation = &"TitleLabel"
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(1, 0.82, 0.35, 1)
+theme_override_font_sizes/font_size = 34
 text = "Your Turn"
 horizontal_alignment = 1
 
 [node name="TimerLabel" type="Label" parent="Margin/VBox/TopBar" unique_id=1128055583]
 layout_mode = 2
+theme_override_font_sizes/font_size = 24
 text = "Time: 30s"
 
 [node name="Main" type="HBoxContainer" parent="Margin/VBox" unique_id=574625443]
@@ -97,22 +134,41 @@ size_flags_vertical = 3
 theme_override_constants/separation = 24
 
 [node name="PlayerPanel" type="PanelContainer" parent="Margin/VBox/Main" unique_id=449547279]
-custom_minimum_size = Vector2(240, 0)
+custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
+theme_override_styles/panel = SubResource("side_panel")
 
 [node name="Stats" type="VBoxContainer" parent="Margin/VBox/Main/PlayerPanel" unique_id=2141214467]
 layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Avatar" type="PanelContainer" parent="Margin/VBox/Main/PlayerPanel/Stats"]
+custom_minimum_size = Vector2(104, 104)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_styles/panel = SubResource("avatar")
+
+[node name="Letter" type="Label" parent="Margin/VBox/Main/PlayerPanel/Stats/Avatar"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 52
+text = "Y"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="NameLabel" type="Label" parent="Margin/VBox/Main/PlayerPanel/Stats" unique_id=275499122]
 layout_mode = 2
+theme_type_variation = &"TitleLabel"
+theme_override_font_sizes/font_size = 30
 text = "You"
 horizontal_alignment = 1
 
 [node name="HealthLabel" type="Label" parent="Margin/VBox/Main/PlayerPanel/Stats" unique_id=1671713955]
 layout_mode = 2
+theme_override_font_sizes/font_size = 22
 text = "Health: 100"
 
 [node name="HealthBar" type="ProgressBar" parent="Margin/VBox/Main/PlayerPanel/Stats" unique_id=1691343489]
+custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 theme_override_styles/fill = SubResource("fill_health")
 value = 100.0
@@ -120,9 +176,11 @@ show_percentage = false
 
 [node name="ShieldLabel" type="Label" parent="Margin/VBox/Main/PlayerPanel/Stats" unique_id=618464759]
 layout_mode = 2
+theme_override_font_sizes/font_size = 22
 text = "Shield: 0"
 
 [node name="ShieldBar" type="ProgressBar" parent="Margin/VBox/Main/PlayerPanel/Stats" unique_id=855911765]
+custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 theme_override_styles/fill = SubResource("fill_shield")
 max_value = 30.0
@@ -130,9 +188,11 @@ show_percentage = false
 
 [node name="ManaLabel" type="Label" parent="Margin/VBox/Main/PlayerPanel/Stats" unique_id=2122785322]
 layout_mode = 2
+theme_override_font_sizes/font_size = 22
 text = "Mana: 0"
 
 [node name="ManaBar" type="ProgressBar" parent="Margin/VBox/Main/PlayerPanel/Stats" unique_id=1704501673]
+custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 theme_override_styles/fill = SubResource("fill_mana")
 max_value = 30.0
@@ -140,13 +200,19 @@ show_percentage = false
 
 [node name="ScoreLabel" type="Label" parent="Margin/VBox/Main/PlayerPanel/Stats" unique_id=327202019]
 layout_mode = 2
+size_flags_vertical = 10
+theme_override_font_sizes/font_size = 26
 text = "Score: 0"
 
 [node name="BoardArea" type="CenterContainer" parent="Margin/VBox/Main" unique_id=219612942]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Board" type="GridContainer" parent="Margin/VBox/Main/BoardArea" unique_id=1286256323]
+[node name="BoardFrame" type="PanelContainer" parent="Margin/VBox/Main/BoardArea"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("board_frame")
+
+[node name="Board" type="GridContainer" parent="Margin/VBox/Main/BoardArea/BoardFrame" unique_id=1286256323]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/h_separation = 6
@@ -154,22 +220,41 @@ theme_override_constants/v_separation = 6
 columns = 8
 
 [node name="OpponentPanel" type="PanelContainer" parent="Margin/VBox/Main" unique_id=1276251010]
-custom_minimum_size = Vector2(240, 0)
+custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
+theme_override_styles/panel = SubResource("side_panel")
 
 [node name="Stats" type="VBoxContainer" parent="Margin/VBox/Main/OpponentPanel" unique_id=1080968040]
 layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Avatar" type="PanelContainer" parent="Margin/VBox/Main/OpponentPanel/Stats"]
+custom_minimum_size = Vector2(104, 104)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_styles/panel = SubResource("avatar")
+
+[node name="Letter" type="Label" parent="Margin/VBox/Main/OpponentPanel/Stats/Avatar"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 52
+text = "C"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="NameLabel" type="Label" parent="Margin/VBox/Main/OpponentPanel/Stats" unique_id=72646660]
 layout_mode = 2
+theme_type_variation = &"TitleLabel"
+theme_override_font_sizes/font_size = 30
 text = "Opponent"
 horizontal_alignment = 1
 
 [node name="HealthLabel" type="Label" parent="Margin/VBox/Main/OpponentPanel/Stats" unique_id=1534291591]
 layout_mode = 2
+theme_override_font_sizes/font_size = 22
 text = "Health: 100"
 
 [node name="HealthBar" type="ProgressBar" parent="Margin/VBox/Main/OpponentPanel/Stats" unique_id=139628171]
+custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 theme_override_styles/fill = SubResource("fill_health")
 value = 100.0
@@ -177,9 +262,11 @@ show_percentage = false
 
 [node name="ShieldLabel" type="Label" parent="Margin/VBox/Main/OpponentPanel/Stats" unique_id=893015645]
 layout_mode = 2
+theme_override_font_sizes/font_size = 22
 text = "Shield: 0"
 
 [node name="ShieldBar" type="ProgressBar" parent="Margin/VBox/Main/OpponentPanel/Stats" unique_id=388096415]
+custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 theme_override_styles/fill = SubResource("fill_shield")
 max_value = 30.0
@@ -187,9 +274,11 @@ show_percentage = false
 
 [node name="ManaLabel" type="Label" parent="Margin/VBox/Main/OpponentPanel/Stats" unique_id=725082350]
 layout_mode = 2
+theme_override_font_sizes/font_size = 22
 text = "Mana: 0"
 
 [node name="ManaBar" type="ProgressBar" parent="Margin/VBox/Main/OpponentPanel/Stats" unique_id=1488844128]
+custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 theme_override_styles/fill = SubResource("fill_mana")
 max_value = 30.0
@@ -197,6 +286,8 @@ show_percentage = false
 
 [node name="ScoreLabel" type="Label" parent="Margin/VBox/Main/OpponentPanel/Stats" unique_id=181070621]
 layout_mode = 2
+size_flags_vertical = 10
+theme_override_font_sizes/font_size = 26
 text = "Score: 0"
 
 [node name="ActionBar" type="HBoxContainer" parent="Margin/VBox" unique_id=403643372]
@@ -235,7 +326,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0, 0, 0, 0.6)
+color = Color(0.03, 0.0, 0.07, 0.72)
 
 [node name="Center" type="CenterContainer" parent="PauseOverlay" unique_id=1532833689]
 layout_mode = 1
@@ -255,7 +346,7 @@ layout_mode = 2
 
 [node name="Title" type="Label" parent="PauseOverlay/Center/Panel/VBox" unique_id=2012652928]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.82, 0.35, 1)
+theme_type_variation = &"TitleLabel"
 theme_override_font_sizes/font_size = 48
 text = "Paused"
 horizontal_alignment = 1
@@ -284,7 +375,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0, 0, 0, 0.6)
+color = Color(0.03, 0.0, 0.07, 0.72)
 
 [node name="Center" type="CenterContainer" parent="GameOverOverlay" unique_id=1916774676]
 layout_mode = 1
@@ -304,7 +395,7 @@ layout_mode = 2
 
 [node name="Title" type="Label" parent="GameOverOverlay/Center/Panel/VBox" unique_id=1610134105]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.82, 0.35, 1)
+theme_type_variation = &"TitleLabel"
 theme_override_font_sizes/font_size = 48
 text = "You Win!"
 horizontal_alignment = 1
@@ -360,8 +451,8 @@ layout_mode = 2
 
 [node name="Title" type="Label" parent="ChatWindow/Center/Panel/VBox/Header" unique_id=96343457]
 layout_mode = 2
+theme_type_variation = &"TitleLabel"
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(1, 0.82, 0.35, 1)
 text = "AI Assistant"
 
 [node name="CloseButton" type="Button" parent="ChatWindow/Center/Panel/VBox/Header" unique_id=94622577]
@@ -421,7 +512,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0, 0, 0, 0.6)
+color = Color(0.03, 0.0, 0.07, 0.72)
 
 [node name="Center" type="CenterContainer" parent="AnalysisWindow" unique_id=1897765184]
 layout_mode = 1
@@ -444,8 +535,8 @@ layout_mode = 2
 
 [node name="Title" type="Label" parent="AnalysisWindow/Center/Panel/VBox/Header" unique_id=898016268]
 layout_mode = 2
+theme_type_variation = &"TitleLabel"
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(1, 0.82, 0.35, 1)
 theme_override_font_sizes/font_size = 36
 text = "Match Analysis"
 

@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://mvmu7kwcvo1r"]
 
 [ext_resource type="Script" uid="uid://dwqibt1kk11d" path="res://scripts/ui/settings.gd" id="1_gp"]
+[ext_resource type="Script" path="res://scripts/ui/magic_background.gd" id="magic_bg"]
 
 [node name="Settings" type="Control" unique_id=1186041675]
 layout_mode = 3
@@ -11,7 +12,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_gp")
 
-[node name="Background" type="ColorRect" parent="." unique_id=826750345]
+[node name="Background" type="Control" parent="." unique_id=826750345]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -19,7 +20,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.101961, 0.0627451, 0.2, 1)
+script = ExtResource("magic_bg")
 
 [node name="Center" type="CenterContainer" parent="." unique_id=482832926]
 layout_mode = 1
@@ -34,7 +35,7 @@ layout_mode = 2
 
 [node name="Title" type="Label" parent="Center/VBox" unique_id=607347497]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.82, 0.35, 1)
+theme_type_variation = &"TitleLabel"
 theme_override_font_sizes/font_size = 56
 text = "Settings"
 horizontal_alignment = 1
