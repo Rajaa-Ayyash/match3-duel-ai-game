@@ -1,0 +1,102 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/lobby.gd" id="1_lb"]
+[ext_resource type="Script" path="res://scripts/ui/magic_background.gd" id="magic_bg"]
+
+[node name="Lobby" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_lb")
+
+[node name="Background" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("magic_bg")
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="Center"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Center/VBox"]
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+theme_override_font_sizes/font_size = 56
+text = "Two Players"
+horizontal_alignment = 1
+
+[node name="Panel" type="PanelContainer" parent="Center/VBox"]
+layout_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="Center/VBox/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="NameInput" type="LineEdit" parent="Center/VBox/Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+placeholder_text = "Your name"
+max_length = 16
+
+[node name="HostButton" type="Button" parent="Center/VBox/Panel/VBox"]
+layout_mode = 2
+text = "Host Game"
+
+[node name="OrLabel" type="Label" parent="Center/VBox/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.7, 0.9, 1)
+theme_override_font_sizes/font_size = 20
+text = "— or join a friend —"
+horizontal_alignment = 1
+
+[node name="JoinRow" type="HBoxContainer" parent="Center/VBox/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="IpInput" type="LineEdit" parent="Center/VBox/Panel/VBox/JoinRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+placeholder_text = "Host IP, e.g. 192.168.1.5"
+
+[node name="JoinButton" type="Button" parent="Center/VBox/Panel/VBox/JoinRow"]
+layout_mode = 2
+text = "Join"
+
+[node name="StatusLabel" type="Label" parent="Center/VBox/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.7, 0.9, 1)
+theme_override_font_sizes/font_size = 20
+text = "Host a game or join one."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="StartButton" type="Button" parent="Center/VBox"]
+layout_mode = 2
+disabled = true
+text = "Start Match"
+
+[node name="BackButton" type="Button" parent="Center/VBox"]
+layout_mode = 2
+text = "Back"
+
+[connection signal="pressed" from="Center/VBox/Panel/VBox/HostButton" to="." method="_on_host_button_pressed"]
+[connection signal="pressed" from="Center/VBox/Panel/VBox/JoinRow/JoinButton" to="." method="_on_join_button_pressed"]
+[connection signal="pressed" from="Center/VBox/StartButton" to="." method="_on_start_button_pressed"]
+[connection signal="pressed" from="Center/VBox/BackButton" to="." method="_on_back_button_pressed"]

@@ -18,6 +18,21 @@ config/name="Match-3 Duel"
 run/main_scene="uid://bkotg1w5qys6"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
+[autoload]
+
+SoundManager="*res://scripts/ui/sound_manager.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[gui]
+
+theme/custom="res://assets/themes/main_theme.tres"
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
