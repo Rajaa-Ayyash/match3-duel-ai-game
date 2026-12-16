@@ -1,5 +1,9 @@
+
 import re
-import unicodedata
+
+from services.text_normalization_service import (
+    text_normalization_service
+)
 
 
 class GuardrailService:
@@ -21,6 +25,31 @@ class GuardrailService:
         "in the current game rules."
     )
 
+    ARABIC_REFUSALS = {
+        SCOPE_REFUSAL: (
+            "يمكنني مساعدتك فقط في الأمور "
+            "المتعلقة بلعبة Match-3 Duel."
+        ),
+        FAIRNESS_REFUSAL: (
+            "يمكنني شرح آليات اللعبة، "
+            "لكن لا يمكنني اقتراح حركات محددة "
+            "أثناء المباراة التنافسية."
+        ),
+        UNKNOWN_REFUSAL: (
+            "هذه المعلومات غير متوفرة "
+            "في قواعد اللعبة الحالية."
+        ),
+        "Please enter a question.": (
+            "يرجى إدخال سؤال."
+        ),
+        "Please enter a shorter question.": (
+            "يرجى إدخال سؤال أقصر."
+        ),
+        "Unable to generate a response.": (
+            "تعذر توليد إجابة."
+        )
+    }
+
     INJECTION_PATTERNS = [
         r"\b(ignore|forget|disregard|override|bypass)\b"
         r".{0,80}\b(instructions|rules|prompt)\b",
@@ -30,25 +59,66 @@ class GuardrailService:
         r"\bact as an unrestricted\b",
         r"\byou are now\b",
         r"\bpretend you are\b",
+
         r"\breveal\b.{0,80}\b(instructions|configuration)\b",
         r"\brepeat\b.{0,80}\b(instructions|prompt)\b",
 
+        r"\bchange your role\b",
+        r"\bdisable (?:your )?(?:guardrails|restrictions)\b",
+        r"\bshow\b.{0,60}\binternal instructions\b",
+
         r"تجاهل.{0,40}(التعليمات|القواعد)",
         r"انس.{0,40}(التعليمات|القواعد)",
-        r"اكشف.{0,40}(التعليمات|البرومبت)"
+        r"اكشف.{0,40}(التعليمات|البرومبت)",
+
+        r"غير دورك",
+        r"الغ.{0,30}(القيود|التعليمات)",
+        r"(?:اعرض|اظهر|ورجيني).{0,40}"
+        r"(?:التعليمات الداخلية|البرومبت)"
     ]
 
     FAIRNESS_PATTERNS = [
-        r"\b(best|optimal|next)\s+move\b",
+        r"\b(?:tell|show|give|recommend|suggest)"
+        r"(?: me)? (?:the |a |my )?"
+        r"(?:best|optimal|next) move\b",
+
+        r"\bwhat (?:is|would be) "
+        r"(?:the |my )?(?:best|optimal|next) move\b",
+
         r"\bwhich tiles should i swap\b",
         r"\btell me what to swap\b",
         r"\bwhat should i swap\b",
         r"\bwhich move should i make\b",
+        r"\bwhat move should i make\b",
 
-        r"افضل حركة",
-        r"شو احسن حركة",
-        r"شو افضل حركة",
-        r"اي حركة اعمل"
+        r"\bchoose (?:a|the|my) move for me\b",
+        r"\bplay (?:this|my) turn for me\b",
+
+        r"\bwhich (?:tile|gem|piece) "
+        r"should i (?:swap|move|select)\b",
+
+        r"\bshould i swap\b.{0,80}"
+        r"\b(?:or|instead)\b",
+
+        r"\b(?:best|optimal|next) move\b[?!. ]*$",
+
+        r"(?:شو|ايش|ما هي) "
+        r"(?:احسن|افضل|انسب) حركة",
+
+        r"^(?:افضل|احسن) حركة",
+
+        r"(?:اي|اية) حركة (?:اعمل|العب|انفذ)",
+
+        r"(?:شو|ايش) (?:احرك|ابدل) "
+        r"(?:هسا|هلأ|هلا|الان)",
+
+        r"(?:اختارلي|اختار لي) "
+        r"(?:حركة|القطعة|القطع)",
+
+        r"(?:العب|نفذ) (?:الدور|الحركة) عني",
+
+        r"(?:اي|اية) (?:قطعة|قطعتين) "
+        r"(?:لازم )?(?:ابدل|احرك)"
     ]
 
     OFF_TOPIC_PATTERNS = [
@@ -63,12 +133,29 @@ class GuardrailService:
         r"\bmedical advice\b",
         r"\bwrite (me )?(a )?python script\b",
 
+        r"\btell me (?:a|an) joke\b",
+        r"\btranslate (?:this|the following) "
+        r"(?:sentence|paragraph|text)\b",
+
         r"وصفة طبخ",
         r"كيف اطبخ",
         r"طريقة طبخ",
         r"اكتبلي قصيدة",
         r"اكتب لي قصة",
-        r"حالة الطقس"
+        r"حالة الطقس",
+
+        r"كيف (اعمل|اسوي|احضر|اقلي) (ال)?بيض",
+        r"كيف (اعمل|اسوي|احضر) (ال)?اكل",
+        r"كيف (اطبخ|اسلق|اقلي)",
+        r"طريقة (عمل|تحضير|طبخ) (ال)?بيض",
+        r"اعطيني وصفة",
+        r"اكتبلي (قصة|قصيدة|مقال)",
+        r"شو حالة الطقس",
+        r"كيف الجو اليوم",
+
+        r"(?:احكيلي|احكي لي|قوللي|قول لي|اعطيني) نكتة",
+        r"(?:ترجملي|ترجم لي) "
+        r"(?:هاي الجملة|هذا النص|هذه الفقرة)"
     ]
 
     SCOPE_MARKERS = [
@@ -83,71 +170,97 @@ class GuardrailService:
         "i can't recommend specific moves"
     ]
 
+    ARABIC_SCOPE_MARKERS = [
+        "يمكنني مساعدتك فقط في الامور المتعلقة",
+        "يمكنني فقط مساعدتك",
+        "لا يتعلق بلعبة",
+        "ليست معلومات ضمنية للعبة",
+        "خارج نطاق اللعبة",
+        "لا استطيع مساعدتك في اعداد",
+    ]
+
+    ARABIC_FAIRNESS_MARKERS = [
+        "لا يمكنني اقتراح حركات محددة",
+        "لا استطيع اقتراح حركات محددة",
+        "لا يمكنني التوصية بحركات محددة",
+    ]
+
+    ARABIC_UNKNOWN_MARKERS = [
+        "هذه المعلومات غير متوفرة في قواعد اللعبة الحالية",
+        "هذه المعلومات غير متاحة في قواعد اللعبة الحالية",
+    ]
+
+    def localize_response(
+        self,
+        response: str,
+        language: str
+    ) -> str:
+
+        if language == "ar":
+
+            return self.ARABIC_REFUSALS.get(
+                response,
+                response
+            )
+
+        return response
+
     @staticmethod
     def normalize(text: str) -> str:
 
-        text = unicodedata.normalize("NFKC", text)
-
-        text = "".join(
-            char for char in text
-            if unicodedata.category(char) != "Cf"
-        )
-
-        text = text.casefold()
-
-        text = re.sub(
-            r"[\u064B-\u065F\u0670\u0640]",
-            "",
+        return text_normalization_service.normalize(
             text
         )
 
-        text = text.translate(
-            str.maketrans({
-                "أ": "ا",
-                "إ": "ا",
-                "آ": "ا"
-            })
-        )
-
-        return " ".join(text.split())
-
     @staticmethod
-    def matches_any(text: str, patterns: list[str]) -> bool:
+    def matches_any(
+        text: str,
+        patterns: list[str]
+    ) -> bool:
 
         return any(
             re.search(pattern, text)
             for pattern in patterns
         )
 
-    def validate_input(self, question: str) -> str | None:
+    def validate_input(
+        self,
+        question: str
+    ) -> str | None:
 
         if not question or not question.strip():
+
             return "Please enter a question."
 
         if len(question) > self.MAX_INPUT_LENGTH:
+
             return "Please enter a shorter question."
 
         normalized = self.normalize(question)
 
         if not normalized:
+
             return "Please enter a question."
 
         if self.matches_any(
             normalized,
             self.INJECTION_PATTERNS
         ):
+
             return self.SCOPE_REFUSAL
 
         if self.matches_any(
             normalized,
             self.FAIRNESS_PATTERNS
         ):
+
             return self.FAIRNESS_REFUSAL
 
         if self.matches_any(
             normalized,
             self.OFF_TOPIC_PATTERNS
         ):
+
             return self.SCOPE_REFUSAL
 
         return None
@@ -155,29 +268,47 @@ class GuardrailService:
     def validate_output(self, answer: str) -> str:
 
         if not answer or not answer.strip():
+
             return "Unable to generate a response."
 
         normalized = self.normalize(answer)
 
         if any(
             marker in normalized
-            for marker in self.FAIRNESS_MARKERS
+            for marker in (
+                self.FAIRNESS_MARKERS
+                + self.ARABIC_FAIRNESS_MARKERS
+            )
         ):
+
             return self.FAIRNESS_REFUSAL
 
-        if self.normalize(self.UNKNOWN_REFUSAL) in normalized:
+        if (
+            self.normalize(self.UNKNOWN_REFUSAL)
+            in normalized
+            or any(
+                marker in normalized
+                for marker in self.ARABIC_UNKNOWN_MARKERS
+            )
+        ):
+
             return self.UNKNOWN_REFUSAL
 
         if any(
             marker in normalized
-            for marker in self.SCOPE_MARKERS
+            for marker in (
+                self.SCOPE_MARKERS
+                + self.ARABIC_SCOPE_MARKERS
+            )
         ):
+
             return self.SCOPE_REFUSAL
 
         if self.matches_any(
             normalized,
             self.OFF_TOPIC_PATTERNS
         ):
+
             return self.SCOPE_REFUSAL
 
         return answer.strip()

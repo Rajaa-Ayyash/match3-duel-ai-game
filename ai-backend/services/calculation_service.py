@@ -1,21 +1,56 @@
+
+from services.knowledge_service import knowledge_service
+
+
 class CalculationService:
 
-    MAX_HEALTH = 100
-    MAX_SHIELD = 30
-    MAX_MANA = 30
+    def __init__(self):
 
-    FIRE_DAMAGE = 3
-    WATER_SHIELD = 2
-    NATURE_HEALING = 2
-    LIGHTNING_DAMAGE = 2
-    MAGIC_MANA = 2
+        mechanics = knowledge_service.get_game_mechanics()
+        rules = knowledge_service.get_game_rules()
 
-    SPECIAL_ATTACK_COST = 20
-    SPECIAL_ATTACK_DAMAGE = 15
+        limits = mechanics["resource_limits"]
+
+        tiles = {
+            tile["name"].lower(): tile
+            for tile in mechanics["tile_types"]
+        }
+
+        special_attack = mechanics["special_attack"]
+
+        self.MAX_HEALTH = limits["health"]["max"]
+        self.MAX_SHIELD = limits["shield"]["max"]
+        self.MAX_MANA = limits["mana"]["max"]
+
+        self.FIRE_DAMAGE = tiles["fire"]["value_per_tile"]
+        self.WATER_SHIELD = tiles["water"]["value_per_tile"]
+        self.NATURE_HEALING = tiles["nature"]["value_per_tile"]
+        self.LIGHTNING_DAMAGE = tiles["lightning"]["value_per_tile"]
+        self.MAGIC_MANA = tiles["magic"]["value_per_tile"]
+
+        self.SPECIAL_ATTACK_COST = special_attack["mana_cost"]
+        self.SPECIAL_ATTACK_DAMAGE = special_attack["damage"]
+
+        self.MIN_MATCH_SIZE = (
+            rules["matching_rules"]["minimum_match_size"]
+        )
+
+        self.MAX_MATCH_SIZE = (
+            rules["board"]["rows"]
+            * rules["board"]["columns"]
+        )
 
     @staticmethod
-    def clamp(value: int, minimum: int, maximum: int) -> int:
-        return max(minimum, min(value, maximum))
+    def clamp(
+        value: int,
+        minimum: int,
+        maximum: int
+    ) -> int:
+
+        return max(
+            minimum,
+            min(value, maximum)
+        )
 
     def calculate_normal_damage(
         self,
@@ -27,8 +62,13 @@ class CalculationService:
         if damage < 0:
             raise ValueError("Damage cannot be negative.")
 
-        shield = self.clamp(shield, 0, self.MAX_SHIELD)
-        health = self.clamp(health, 0, self.MAX_HEALTH)
+        shield = self.clamp(
+            shield, 0, self.MAX_SHIELD
+        )
+
+        health = self.clamp(
+            health, 0, self.MAX_HEALTH
+        )
 
         absorbed_damage = min(damage, shield)
         remaining_damage = damage - absorbed_damage
@@ -53,7 +93,10 @@ class CalculationService:
         if damage < 0:
             raise ValueError("Damage cannot be negative.")
 
-        health = self.clamp(health, 0, self.MAX_HEALTH)
+        health = self.clamp(
+            health, 0, self.MAX_HEALTH
+        )
+
         new_health = max(0, health - damage)
 
         return {
@@ -98,7 +141,9 @@ class CalculationService:
 
         self.validate_tiles(tiles)
 
-        shield = self.clamp(shield, 0, self.MAX_SHIELD)
+        shield = self.clamp(
+            shield, 0, self.MAX_SHIELD
+        )
 
         return self.clamp(
             shield + tiles * self.WATER_SHIELD,
@@ -114,7 +159,9 @@ class CalculationService:
 
         self.validate_tiles(tiles)
 
-        health = self.clamp(health, 0, self.MAX_HEALTH)
+        health = self.clamp(
+            health, 0, self.MAX_HEALTH
+        )
 
         return self.clamp(
             health + tiles * self.NATURE_HEALING,
@@ -130,13 +177,46 @@ class CalculationService:
 
         self.validate_tiles(tiles)
 
-        mana = self.clamp(mana, 0, self.MAX_MANA)
+        mana = self.clamp(
+            mana, 0, self.MAX_MANA
+        )
 
         return self.clamp(
             mana + tiles * self.MAGIC_MANA,
             0,
             self.MAX_MANA
         )
+
+    def calculate_special_attack_mana(
+        self,
+        mana: int
+    ) -> dict:
+
+        if type(mana) is not int:
+            raise ValueError(
+                "Mana must be an integer."
+            )
+
+        if not 0 <= mana <= self.MAX_MANA:
+            raise ValueError(
+                f"Mana must be between 0 and "
+                f"{self.MAX_MANA}."
+            )
+
+        if mana < self.SPECIAL_ATTACK_COST:
+
+            return {
+                "success": False,
+                "reason": "Insufficient mana.",
+                "remaining_mana": mana
+            }
+
+        return {
+            "success": True,
+            "remaining_mana": (
+                mana - self.SPECIAL_ATTACK_COST
+            )
+        }
 
     def calculate_special_attack(
         self,
@@ -145,33 +225,49 @@ class CalculationService:
         opponent_health: int
     ) -> dict:
 
-        mana = self.clamp(mana, 0, self.MAX_MANA)
+        mana = self.clamp(
+            mana,
+            0,
+            self.MAX_MANA
+        )
 
-        if mana < self.SPECIAL_ATTACK_COST:
-            return {
-                "success": False,
-                "reason": "Insufficient mana.",
-                "remaining_mana": mana
-            }
+        mana_result = (
+            self.calculate_special_attack_mana(
+                mana
+            )
+        )
 
-        result = self.calculate_normal_damage(
-            self.SPECIAL_ATTACK_DAMAGE,
-            opponent_shield,
-            opponent_health
+        if not mana_result["success"]:
+            return mana_result
+
+        damage_result = (
+            self.calculate_normal_damage(
+                self.SPECIAL_ATTACK_DAMAGE,
+                opponent_shield,
+                opponent_health
+            )
         )
 
         return {
-            "success": True,
-            "remaining_mana": mana - self.SPECIAL_ATTACK_COST,
-            **result
+            **mana_result,
+            **damage_result
         }
 
-    @staticmethod
-    def validate_tiles(tiles: int) -> None:
+    def validate_tiles(
+        self,
+        tiles: int
+    ) -> None:
 
-        if type(tiles) is not int or not 3 <= tiles <= 64:
+        if (
+            type(tiles) is not int
+            or not self.MIN_MATCH_SIZE
+            <= tiles
+            <= self.MAX_MATCH_SIZE
+        ):
             raise ValueError(
-                "Matched tile count must be between 3 and 64."
+                "Matched tile count must be between "
+                f"{self.MIN_MATCH_SIZE} and "
+                f"{self.MAX_MATCH_SIZE}."
             )
 
 

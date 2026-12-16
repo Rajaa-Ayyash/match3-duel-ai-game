@@ -1,4 +1,5 @@
 extends Control
+const AIIntegrationController = preload("res://scripts/ai/ai_integration_controller.gd")
 ## Gameplay screen UI (Role 1 — UI/UX).
 ##
 ## This script only DISPLAYS data. It does not run the game rules.
@@ -76,11 +77,16 @@ var _selected: Gem = null
 var _last_players: Array = []
 var _waiting_for_ai := false
 var _last_message := ""
+var _ai_controller: Node
 
 
 func _ready() -> void:
 	board.columns = BOARD_SIZE
 	update_game_ui(_sample_state())
+
+	_ai_controller = AIIntegrationController.new()
+	add_child(_ai_controller)
+	_ai_controller.setup(self)
 
 
 # ---------- Functions other roles call ----------
