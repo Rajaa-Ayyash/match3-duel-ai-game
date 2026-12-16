@@ -1,0 +1,63 @@
+{
+  "game_name": "Match-3 Duel",
+  "version": "1.0.0",
+  "game_mode": "competitive_turn_based",
+  "player_count": 2,
+  "board": {
+    "rows": 8,
+    "columns": 8,
+    "shared": true,
+    "tile_types": 5
+  },
+  "initial_player_state": {
+    "health": 100,
+    "shield": 0,
+    "mana": 0,
+    "score": 0
+  },
+  "turn_rules": {
+    "duration_seconds": 30,
+    "actions_per_turn": 1,
+    "turns_per_round": 2,
+    "max_rounds": 30,
+    "allowed_actions": [
+      "valid_swap",
+      "special_attack"
+    ],
+    "timeout_action": "pass_turn",
+    "invalid_swap_reversed": true,
+    "invalid_swap_resets_timer": false
+  },
+  "matching_rules": {
+    "minimum_match_size": 3,
+    "identical_tiles_required": true,
+    "allowed_directions": [
+      "horizontal",
+      "vertical"
+    ],
+    "diagonal_matching": false,
+    "diagonal_swapping": false,
+    "adjacent_swap_only": true,
+    "cascades_enabled": true,
+    "count_intersections_once": true
+  },
+  "board_resolution": {
+    "remove_matched_tiles": true,
+    "apply_tile_effects": true,
+    "gravity_enabled": true,
+    "refill_from_top": true,
+    "resolve_cascades_before_next_turn": true,
+    "initial_matches_allowed": false,
+    "minimum_valid_moves": 1,
+    "reshuffle_when_no_valid_moves": true
+  },
+  "victory_conditions": {
+    "opponent_health_zero": true,
+    "opponent_forfeit": true,
+    "round_limit_tiebreakers": [
+      "health",
+      "shield"
+    ],
+    "draw_if_equal": true
+  }
+}
