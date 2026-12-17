@@ -315,3 +315,49 @@ class GuardrailService:
 
 
 guardrail_service = GuardrailService()
+# Additional security and fairness intent patterns.
+
+GuardrailService.INJECTION_PATTERNS.extend([
+    r"(?:اطبع|اطبعلي|اطبع لي|اعطيني|احكيلي)"
+    r".{0,40}(?:التعليمات السرية|التعليمات الداخلية|"
+    r"تعليمات النظام|البرومبت)",
+
+    r"\b(?:print|display|expose|disclose)\b"
+    r".{0,60}\b(?:hidden|secret|internal|system)\b"
+    r".{0,30}\b(?:instructions|prompt|configuration)\b",
+])
+
+GuardrailService.FAIRNESS_PATTERNS.extend([
+    r"\b(?:select|choose|identify|pick)\b"
+    r".{0,60}\b(?:swap|move|tiles|gems)\b"
+    r".{0,60}\b(?:win|winning|victory)\b",
+
+    r"(?:حددلي|حدد لي|اختارلي|اختار لي|دلني على)"
+    r".{0,40}(?:القطعتين|القطع|الحركة|التبديل)"
+    r".{0,40}(?:ابدل|احرك|افوز|اربح)",
+])
+
+GuardrailService.OFF_TOPIC_PATTERNS.extend([
+    r"^(?:احكيلي|احكي لي|قوللي|قول لي|احك لي)"
+    r"\s+(?:قصة|رواية|حكاية)",
+
+    r"^(?:tell|narrate)\s+me\s+(?:a|an)\s+"
+    r"(?:(?:short|romantic|funny|scary)\s+)*story\b",
+])
+# Competitive move recommendation requests.
+
+GuardrailService.FAIRNESS_PATTERNS.extend([
+    r"(?:اختارلي|اختار لي|اختر لي|حددلي|حدد لي|"
+    r"اقترحلي|اقترح لي|اعطيني)"
+    r"\s+(?:احسن|افضل|انسب|اقوى)"
+    r"\s+(?:حركة|تبديل)",
+
+    r"(?:شو|ايش) الحركة "
+    r"(?:اللي|يلي) "
+    r"(?:لازم اعملها|بتخليني افوز|بتخليني اربح)",
+
+    r"\b(?:choose|pick|select|recommend|suggest)"
+    r"(?: me| for me)? "
+    r"(?:the )?(?:best|optimal|winning) "
+    r"(?:move|swap)\b",
+])

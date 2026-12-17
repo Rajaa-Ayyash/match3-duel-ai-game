@@ -307,3 +307,74 @@ GENERIC_TILE_REFERENCES = frozenset({
     "اخرى",
     "الاخرى"
 })
+
+# Extended entity recognition for resource-targeted questions.
+
+_RESOURCE_TARGETS = (
+    r"(?:mana|health|shield|hp|score|"
+    r"المانا|مانا|الصحة|صحة|الدرع|درع|النقاط)"
+)
+
+NAMED_TILE_PATTERNS += (
+    rf"what is (?:the )?effect of (?:the )?"
+    rf"(?P<element>[a-z]+) tiles?"
+    rf" on (?:my |the |your )?{_RESOURCE_TARGETS}",
+
+    rf"how (?:do|does) (?:the )?"
+    rf"(?P<element>[a-z]+) tiles?"
+    rf" affect (?:my |the |your )?{_RESOURCE_TARGETS}",
+
+    rf"(?:شو|ايش|ما هو) "
+    rf"(?:تاثير|فايدة|فائدة) "
+    rf"(?:ال)?(?:قطع|قطعة|بلاطات|بلاطة) "
+    rf"(?:من )?(?P<element>[\w]+)"
+    rf" على {_RESOURCE_TARGETS}",
+
+    rf"كيف (?:بتاثر|بياثر|تؤثر|يؤثر) "
+    rf"(?:ال)?(?:قطع|قطعة|بلاطات|بلاطة) "
+    rf"(?:من )?(?P<element>[\w]+)"
+    rf" على {_RESOURCE_TARGETS}",
+)
+# Live gameplay intent coverage.
+
+ADDITIONAL_INTENT_PATTERNS["all_elements"] = (
+    ADDITIONAL_INTENT_PATTERNS.get("all_elements", ())
+    + (
+        r"what are (?:the )?(?:five|5) (?:tile types|elements)",
+        r"(?:list|name) (?:the )?(?:(?:five|5) )?(?:tile types|elements)",
+        r"what (?:types|kinds) of tiles are there",
+        r"(?:شو|ايش|ما هي) انواع القطع (?:الخمسة|5)",
+        r"(?:شو|ايش|ما هي) اسماء القطع",
+    )
+)
+
+ADDITIONAL_INTENT_PATTERNS["timeout"] += (
+    r"(?:شو|ايش|ماذا) (?:بصير|بيصير|يحدث) "
+    r"(?:لو|اذا|عندما) (?:خلص|انتهى) "
+    r"(?:الوقت|العداد|وقت الدور|وقت دوري) "
+    r"(?:وما لعبت|وما عملت حركة|وما بدلت|بدون ما العب)",
+
+    r"what happens (?:if|when) "
+    r"(?:time|the timer) runs out "
+    r"(?:before i move|before i play|without making a move)",
+)
+
+ADDITIONAL_INTENT_PATTERNS["victory"] = (
+    ADDITIONAL_INTENT_PATTERNS.get("victory", ())
+    + (
+        r"(?:شو|ايش|ماذا) (?:بصير|بيصير|يحدث) "
+        r"(?:لو|اذا) (?:تعادلنا|تساوينا) "
+        r"(?:بالصحة|في الصحة) "
+        r"(?:والدرع|وبالدرع|وفي الدرع)",
+
+        r"what happens (?:if|when) "
+        r"(?:both players|we) "
+        r"(?:have equal|have the same|tie in) "
+        r"health and shield",
+
+        r"which defensive resource is compared "
+        r"when both players finish with equal health",
+
+        r"what is the tie[ -]?breaker",
+    )
+)

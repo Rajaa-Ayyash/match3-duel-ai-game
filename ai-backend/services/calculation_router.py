@@ -1,4 +1,3 @@
-
 import re
 
 from services.calculation_service import calculation_service as c
@@ -447,13 +446,17 @@ class CalculationRouter:
         # --------------------------------------------------
 
         match = re.fullmatch(
-            rf"(?:اذا )?(?:عندي|لدي) "
+            rf"(?:اذا |لو )?(?:عندي|لدي|معي) "
             rf"{number} {resources}"
-            rf" و(?:طابقت|جمعت) {number} "
+            rf" و\s*(?:طابقت|جمعت) {number} "
             rf"(?:قطع (?:من )?{elements}|"
             rf"{elements} tiles)"
-            r",? (?:كم بصير عندي|كم رح يصير عندي|"
-            r"كم يصبح لدي|كم بيصير عندي)\??",
+            r"\s*[,;]?\s*"
+            r"(?:كم بصير عندي|كم رح يصير عندي|"
+            r"كم يصبح لدي|كم بيصير عندي|"
+            r"كم بصير معي|كم بيصير معي|"
+            r"كم رح يصير معي|كم بكون معي|"
+            r"كم بيكون معي)\??",
             question
         )
 
