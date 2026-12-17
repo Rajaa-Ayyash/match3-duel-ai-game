@@ -1,4 +1,3 @@
-
 from services.knowledge_service import knowledge_service
 
 
@@ -280,7 +279,8 @@ class KnowledgeAnswerService:
             for tile in mechanics["tile_types"]
         }
 
-        tile = tiles.get(element.lower())
+        element = element.lower()
+        tile = tiles.get(element)
 
         if tile is None:
             return self.get_unknown_answer(language)
@@ -293,18 +293,28 @@ class KnowledgeAnswerService:
                 f"تسبب كل قطعة {value} من الضرر العادي "
                 "للخصم، ويمتص الدرع الضرر أولاً."
             ),
+
             "direct_damage": (
                 f"تسبب كل قطعة {value} من الضرر المباشر "
                 "للخصم، متجاوزة الدرع."
             ),
+
             "shield": (
-                f"تضيف كل قطعة {value} إلى درع اللاعب."
+                f"تضيف كل قطعة {value} إلى درع اللاعب. "
+                "لا تسبب هذه القطع ضرراً للخصم، "
+                "وإنما تساعد على حماية صحة اللاعب."
             ),
+
             "healing": (
-                f"تستعيد كل قطعة {value} من صحة اللاعب."
+                f"تستعيد كل قطعة {value} من صحة اللاعب. "
+                "لا تسبب هذه القطع ضرراً للخصم، "
+                "وإنما تساعد على استعادة الصحة."
             ),
+
             "mana": (
-                f"تضيف كل قطعة {value} إلى مانا اللاعب."
+                f"تضيف كل قطعة {value} إلى مانا اللاعب. "
+                "لا تسبب مطابقتها بحد ذاتها ضرراً للخصم، "
+                "وإنما توفر المانا اللازمة للهجوم الخاص."
             )
         }
 
@@ -314,18 +324,29 @@ class KnowledgeAnswerService:
                 "damage to the opponent. Shield absorbs "
                 "the damage first."
             ),
+
             "direct_damage": (
                 f"Each matched tile deals {value} direct "
                 "damage to the opponent, bypassing shield."
             ),
+
             "shield": (
-                f"Each matched tile grants {value} shield."
+                f"Each matched tile grants {value} shield. "
+                "These tiles do not damage the opponent. "
+                "They help protect the player's health."
             ),
+
             "healing": (
-                f"Each matched tile restores {value} health."
+                f"Each matched tile restores {value} health. "
+                "These tiles do not damage the opponent. "
+                "They help restore the player's health."
             ),
+
             "mana": (
-                f"Each matched tile grants {value} mana."
+                f"Each matched tile grants {value} mana. "
+                "Matching these tiles does not itself damage "
+                "the opponent. They provide mana for "
+                "the special attack."
             )
         }
 
@@ -341,8 +362,9 @@ class KnowledgeAnswerService:
             return self.get_unknown_answer(language)
 
         if language == "ar":
+
             name = self.ELEMENT_NAMES.get(
-                element.lower(),
+                element,
                 tile["name"]
             )
 
@@ -393,10 +415,12 @@ class KnowledgeAnswerService:
                 "الصحة تمثل قدرة اللاعب على البقاء. "
                 "عندما تصل إلى صفر يخسر المباراة."
             ),
+
             "shield": (
                 "الدرع يحمي الصحة من الضرر العادي، "
                 "لكنه لا يمنع الضرر المباشر."
             ),
+
             "mana": (
                 "المانا مورد يستخدم لتنفيذ الهجوم الخاص، "
                 "ويتم اكتسابها بمطابقة قطع السحر."
@@ -408,10 +432,12 @@ class KnowledgeAnswerService:
                 "Health represents a player's survival. "
                 "Reaching zero health results in defeat."
             ),
+
             "shield": (
                 "Shield protects health from normal damage "
                 "but does not block direct damage."
             ),
+
             "mana": (
                 "Mana is used to perform special attacks "
                 "and is gained by matching Magic tiles."
@@ -458,15 +484,26 @@ class KnowledgeAnswerService:
                 )
 
             if attack["bypasses_shield"]:
-                parts.append("يتجاوز درع الخصم.")
+                parts.append(
+                    "يتجاوز درع الخصم."
+                )
+
             else:
-                parts.append("يمتص الدرع الضرر أولاً.")
+                parts.append(
+                    "يمتص الدرع الضرر أولاً."
+                )
 
             if attack["consumes_turn"]:
-                parts.append("يستهلك دورك الحالي.")
+                parts.append(
+                    "يستهلك دورك الحالي."
+                )
 
             if attack["replaces_swap"]:
-                parts.append("ويحل محل عملية تبديل القطع.")
+                parts.append(
+                    "يحل محل عملية تبديل القطع، "
+                    "لذلك لا يمكنك تنفيذ الهجوم الخاص "
+                    "وتبديل القطع في الدور نفسه."
+                )
 
             return " ".join(parts)
 
@@ -485,15 +522,26 @@ class KnowledgeAnswerService:
             )
 
         if attack["bypasses_shield"]:
-            parts.append("It bypasses the opponent's shield.")
+            parts.append(
+                "It bypasses the opponent's shield."
+            )
+
         else:
-            parts.append("Shield absorbs the damage first.")
+            parts.append(
+                "Shield absorbs the damage first."
+            )
 
         if attack["consumes_turn"]:
-            parts.append("It consumes your current turn.")
+            parts.append(
+                "It consumes your current turn."
+            )
 
         if attack["replaces_swap"]:
-            parts.append("It replaces the swap action.")
+            parts.append(
+                "The special attack replaces the swap action. "
+                "You cannot perform a special attack and "
+                "swap tiles during the same turn."
+            )
 
         return " ".join(parts)
 
@@ -539,16 +587,24 @@ class KnowledgeAnswerService:
         if language == "ar":
 
             if resolution["remove_matched_tiles"]:
-                steps.append("تتم إزالة القطع المطابقة.")
+                steps.append(
+                    "تتم إزالة القطع المطابقة."
+                )
 
             if resolution["apply_tile_effects"]:
-                steps.append("تطبق تأثيرات العناصر.")
+                steps.append(
+                    "تطبق تأثيرات العناصر."
+                )
 
             if resolution["gravity_enabled"]:
-                steps.append("تسقط القطع المتبقية إلى الأسفل.")
+                steps.append(
+                    "تسقط القطع المتبقية إلى الأسفل."
+                )
 
             if resolution["refill_from_top"]:
-                steps.append("تضاف قطع جديدة من الأعلى.")
+                steps.append(
+                    "تضاف قطع جديدة من الأعلى."
+                )
 
             if resolution["resolve_cascades_before_next_turn"]:
                 steps.append(
@@ -564,16 +620,24 @@ class KnowledgeAnswerService:
         else:
 
             if resolution["remove_matched_tiles"]:
-                steps.append("Matched tiles are removed.")
+                steps.append(
+                    "Matched tiles are removed."
+                )
 
             if resolution["apply_tile_effects"]:
-                steps.append("Elemental effects are applied.")
+                steps.append(
+                    "Elemental effects are applied."
+                )
 
             if resolution["gravity_enabled"]:
-                steps.append("Remaining tiles fall downward.")
+                steps.append(
+                    "Remaining tiles fall downward."
+                )
 
             if resolution["refill_from_top"]:
-                steps.append("New tiles enter from the top.")
+                steps.append(
+                    "New tiles enter from the top."
+                )
 
             if resolution["resolve_cascades_before_next_turn"]:
                 steps.append(
