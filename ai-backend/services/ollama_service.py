@@ -101,6 +101,40 @@ class OllamaService:
         )
     )
 
+    RESOURCE_NAMES = {
+        "health": "health",
+        "shield": "shield",
+        "mana": "mana",
+        "hp": "health",
+        "صحة": "health",
+        "الصحة": "health",
+        "صحتي": "health",
+        "درع": "shield",
+        "الدرع": "shield",
+        "درعي": "shield",
+        "مانا": "mana",
+        "المانا": "mana",
+        "ماناي": "mana"
+    }
+
+    RESOURCE_VALUE_PATTERNS = (
+        re.compile(
+            r"(?<!\w)"
+            r"(?P<resource>health|shield|mana|hp|"
+            r"صحتي|الصحة|صحة|درعي|الدرع|درع|"
+            r"ماناي|المانا|مانا)"
+            r"\s*(?:is|was|were|=|:)?\s*"
+            r"(?P<value>-?\d+)(?!\w)"
+        ),
+
+        re.compile(
+            r"(?<!\w)(?P<value>-?\d+)\s+"
+            r"(?P<resource>health|shield|mana|hp|"
+            r"الصحة|صحة|الدرع|درع|المانا|مانا)"
+            r"(?!\w)"
+        )
+    )
+
     def __init__(self):
 
         self.base_url = os.getenv(
@@ -165,6 +199,181 @@ class OllamaService:
 
         return None
 
+    def _extract_followup_updates(
+        self,
+        question: str
+    ) -> dict[str, int]:
+
+        text = text_normalization_service.normalize(
+            question,
+            convert_number_words=True
+        )
+
+        count = self._extract_followup_count(text)
+
+        if count is not None:
+            return {"tiles": count}
+
+        # Require an explicit hypothetical follow-up.
+        prefix = re.match(
+            r"^(?:what if|and if|how about|what about|"
+            r"طيب لو|ولو|لو|اذا)\s+",
+            text
+        )
+
+        if prefix is None:
+            return {}
+
+        body = text[prefix.end():].strip()
+        body = body.rstrip("?.").strip()
+
+        clauses = re.split(
+            r"\s+and\s+|\s+و\s*",
+            body
+        )
+
+        updates = {}
+
+        for clause in clauses:
+
+            clause = clause.strip()
+
+            resource_match = re.fullmatch(
+                r"(?:(?:my|the)\s+)?"
+                r"(health|shield|mana|hp|"
+                r"صحتي|الصحة|صحة|"
+                r"درعي|الدرع|درع|"
+                r"ماناي|المانا|مانا)"
+                r"\s*(?:is|was|were|صار|كانت|كان)?"
+                r"\s+(-?\d+)"
+                r"(?:\s+instead)?",
+                clause
+            )
+
+            if resource_match:
+
+                resource = self.RESOURCE_NAMES[
+                    resource_match.group(1)
+                ]
+
+                if resource in updates:
+                    return {}
+
+                updates[resource] = int(
+                    resource_match.group(2)
+                )
+
+                continue
+
+            tile_match = re.fullmatch(
+                r"(?:i match|i matched|"
+                r"جمعت|طابقت|طابقتهم)"
+                r"\s+(-?\d+)"
+                r"(?:\s+tiles?|\s+قطع)?"
+                r"(?:\s+instead|\s+بدلهم)?",
+                clause
+            )
+
+            if tile_match:
+
+                if "tiles" in updates:
+                    return {}
+
+                updates["tiles"] = int(
+                    tile_match.group(1)
+                )
+
+                continue
+
+            # Never silently ignore unknown clauses.
+            return {}
+
+        return updates
+
+
+    def _apply_followup_updates(
+        self,
+        previous: str,
+        updates: dict[str, int]
+    ) -> str | None:
+
+        text = text_normalization_service.normalize(
+            previous,
+            convert_number_words=True
+        )
+
+        replacements = []
+
+        for field, value in updates.items():
+
+            spans = set()
+
+            if field == "tiles":
+
+                for pattern in self.TILE_COUNT_PATTERNS:
+
+                    for match in pattern.finditer(text):
+
+                        spans.add(
+                            match.span("count")
+                        )
+
+            else:
+
+                for pattern in self.RESOURCE_VALUE_PATTERNS:
+
+                    for match in pattern.finditer(text):
+
+                        resource = self.RESOURCE_NAMES[
+                            match.group("resource")
+                        ]
+
+                        if resource == field:
+
+                            spans.add(
+                                match.span("value")
+                            )
+
+            # Reject missing or ambiguous parameters.
+            if len(spans) != 1:
+                return None
+
+            start, end = next(iter(spans))
+
+            replacements.append(
+                (start, end, str(value))
+            )
+
+        # Replace from right to left to preserve offsets.
+        replacements.sort(
+            key=lambda item: item[0],
+            reverse=True
+        )
+
+        previous_start = len(text)
+
+        for start, end, value in replacements:
+
+            if end > previous_start:
+                return None
+
+            text = (
+                text[:start]
+                + value
+                + text[end:]
+            )
+
+            previous_start = start
+
+        if guardrail_service.validate_input(text) is not None:
+            return None
+
+        if calculation_router.try_calculate(text) is None:
+            return None
+
+        return text
+
+
     def _get_previous_question(
         self,
         history: list[dict] | None
@@ -173,9 +382,10 @@ class OllamaService:
         if not history:
             return None
 
-        for message in reversed(
-            history[-self.MAX_HISTORY_MESSAGES:]
-        ):
+        context = None
+
+        # Replay the conversation chronologically.
+        for message in history[-self.MAX_HISTORY_MESSAGES:]:
 
             if not isinstance(message, dict):
                 continue
@@ -186,37 +396,45 @@ class OllamaService:
             content = message.get("content")
 
             if not isinstance(content, str):
-                return None
+                context = None
+                continue
 
             content = content.strip()
 
             if not content or len(content) > 500:
-                return None
-
-            if guardrail_service.validate_input(
-                content
-            ) is not None:
-                return None
-
-            # Skip recognized calculation follow-ups.
-
-            if self._extract_followup_count(
-                content
-            ) is not None:
+                context = None
                 continue
 
-            # Find the original calculation question.
+            if guardrail_service.validate_input(content) is not None:
+                context = None
+                continue
 
-            if calculation_router.try_calculate(
+            updates = self._extract_followup_updates(
                 content
-            ) is not None:
-                return content
+            )
 
-            # Stop when the conversation changes topic.
+            if updates:
 
-            return None
+                if context is not None:
 
-        return None
+                    context = self._apply_followup_updates(
+                        context,
+                        updates
+                    )
+
+                continue
+
+            if calculation_router.try_calculate(content) is not None:
+
+                context = content
+
+            else:
+
+                # An unrelated question resets context.
+                context = None
+
+        return context
+
 
     def _resolve_calculation_followup(
         self,
@@ -224,11 +442,11 @@ class OllamaService:
         history: list[dict] | None
     ) -> str | None:
 
-        new_count = self._extract_followup_count(
+        updates = self._extract_followup_updates(
             question
         )
 
-        if new_count is None:
+        if not updates:
             return None
 
         previous = self._get_previous_question(
@@ -238,42 +456,31 @@ class OllamaService:
         if previous is None:
             return None
 
-        previous_normalized = (
-            text_normalization_service.normalize(
-                previous,
-                convert_number_words=True
-            )
+        return self._apply_followup_updates(
+            previous,
+            updates
         )
 
-        matches = []
 
-        for pattern in self.TILE_COUNT_PATTERNS:
+    def _get_context_clarification(
+        self,
+        language: str
+    ) -> str:
 
-            matches.extend(
-                pattern.finditer(previous_normalized)
+        if language == "ar":
+
+            return (
+                "أحتاج إلى تفاصيل السؤال الحسابي. "
+                "ما نوع القطع وعددها، وما قيمة "
+                "الصحة أو الدرع أو المانا ذات الصلة؟"
             )
 
-        # Avoid guessing when multiple counts exist.
-
-        if len(matches) != 1:
-            return None
-
-        match = matches[0]
-
-        start, end = match.span("count")
-
-        resolved = (
-            previous_normalized[:start]
-            + str(new_count)
-            + previous_normalized[end:]
+        return (
+            "I need more details about the calculation. "
+            "Which type of tiles are you matching, "
+            "how many, and what is the relevant "
+            "health, shield, or mana value?"
         )
-
-        if guardrail_service.validate_input(
-            resolved
-        ) is not None:
-            return None
-
-        return resolved
 
     async def generate_response(
         self,
@@ -302,30 +509,13 @@ class OllamaService:
                 language
             )
 
-        # 2. Deterministic calculation routing
+        # 2. Contextual calculation routing
 
-        calculation = calculation_router.try_calculate(
+        updates = self._extract_followup_updates(
             question
         )
 
-        if calculation is not None:
-
-            validated = self._validate_answer(
-                calculation,
-                language
-            )
-
-            if validated is not None:
-
-                logger.info(
-                    "Chat response source: calculation"
-                )
-
-                return validated
-
-        # 3. Contextual calculation follow-up
-
-        if history:
+        if updates:
 
             resolved_question = (
                 self._resolve_calculation_followup(
@@ -357,6 +547,36 @@ class OllamaService:
                         )
 
                         return validated
+
+            logger.info(
+                "Chat response source: "
+                "context_clarification"
+            )
+
+            return self._get_context_clarification(
+                language
+            )
+
+        # 3. Deterministic calculation routing
+
+        calculation = calculation_router.try_calculate(
+            question
+        )
+
+        if calculation is not None:
+
+            validated = self._validate_answer(
+                calculation,
+                language
+            )
+
+            if validated is not None:
+
+                logger.info(
+                    "Chat response source: calculation"
+                )
+
+                return validated
 
         # 4. Direct knowledge routing
 
