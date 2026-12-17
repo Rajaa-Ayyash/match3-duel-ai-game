@@ -62,6 +62,14 @@ func clear_chat_history() -> void:
     _pending_question = ""
 
 
+
+func cancel_analysis() -> void:
+    if _analysis_busy:
+        _analysis_request.cancel_request()
+
+    _analysis_busy = false
+
+    
 func get_chat_history() -> Array[Dictionary]:
     return _chat_history.duplicate(true)
 
@@ -207,6 +215,9 @@ func _on_analysis_completed(
     _headers: PackedStringArray,
     body: PackedByteArray
 ) -> void:
+    if not _analysis_busy:
+        return
+
     _analysis_busy = false
 
     var response := _parse_response(

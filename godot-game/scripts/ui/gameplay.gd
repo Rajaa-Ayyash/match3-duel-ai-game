@@ -42,7 +42,7 @@ const ERROR_BUBBLE_COLOR := Color(0.55, 0.18, 0.2)
 const BOARD_SIZE := 8
 const GEM_SIZE := Vector2(56, 56)
 const SPECIAL_ATTACK_COST := 20
-const LOCAL_PLAYER_ID := 1
+var _local_player_id: int = 1
 
 const ACTIVE_PANEL_BORDER := Color(1, 0.82, 0.35)
 const MAX_STATS := {"health": 100, "shield": 30, "mana": 30}
@@ -94,25 +94,47 @@ func _ready() -> void:
 
 func update_game_ui(state: Dictionary) -> void:
 	round_label.text = "Round %d / 30" % state.get("round", 1)
-	var is_my_turn: bool = state.get("current_player_id", 1) == LOCAL_PLAYER_ID
-	turn_label.text = "Your Turn" if is_my_turn else "%s's Turn" % GameMode.opponent_name()
+
+	var is_my_turn: bool = state.get("current_player_id", 1) == _local_player_id
 	var time_left: int = state.get("remaining_time", 30)
+
+	turn_label.text = "Your Turn" if is_my_turn else "Opponent's Turn"
 	timer_label.text = "Time: %ds" % time_left
 	timer_label.modulate = Color(1, 0.45, 0.4) if time_left <= 10 else Color.WHITE
+
 	_highlight_panel(player_panel, is_my_turn)
 	_highlight_panel(opponent_panel, not is_my_turn)
 
 	var players: Array = state.get("players", [])
-	if players.size() >= 2:
+	var local_player: Dictionary = {}
+	var opponent: Dictionary = {}
+
+	for player in players:
+		if player.get("id") == _local_player_id:
+			local_player = player
+		else:
+			opponent = player
+
+	if not local_player.is_empty() and not opponent.is_empty():
 		if _last_players.size() >= 2:
-			_show_stat_changes(player_panel, _last_players[0], players[0])
-			_show_stat_changes(opponent_panel, _last_players[1], players[1])
-		_last_players = players.duplicate(true)
-		_show_player(player_stats, players[0])
-		_show_player(opponent_stats, players[1])
-		special_attack_button.disabled = not is_my_turn or players[0].get("mana", 0) < SPECIAL_ATTACK_COST
+			_show_stat_changes(player_panel, _last_players[0], local_player)
+			_show_stat_changes(opponent_panel, _last_players[1], opponent)
+
+		_last_players = [
+			local_player.duplicate(true),
+			opponent.duplicate(true)
+		]
+
+		_show_player(player_stats, local_player)
+		_show_player(opponent_stats, opponent)
+
+		special_attack_button.disabled = (
+			not is_my_turn
+			or local_player.get("mana", 0) < SPECIAL_ATTACK_COST
+		)
 
 	_show_board(state.get("board", []))
+	
 
 func set_match_analysis_data(
 	payload: Dictionary,
@@ -126,11 +148,11 @@ func set_match_analysis_data(
 func show_game_over(winner_id: Variant, state: Dictionary) -> void:
 	if winner_id == null:
 		result_title.text = "Draw!"
-	elif winner_id == LOCAL_PLAYER_ID:
+	elif winner_id == _local_player_id:
 		result_title.text = "You Win!"
 	else:
 		result_title.text = "You Lose"
-	SoundManager.play("lose" if winner_id != LOCAL_PLAYER_ID and winner_id != null else "win")
+	SoundManager.play("lose" if winner_id != _local_player_id and winner_id != null else "win")
 	var lines := []
 	for p in state.get("players", []):
 		lines.append("%s: Health %d · Shield %d · Mana %d · Score %d" % [
@@ -489,6 +511,19 @@ func _on_close_analysis_button_pressed() -> void:
 
 
 func _on_rematch_button_pressed() -> void:
+	var state := NetworkManager.get_game_state()
+
+	if state.get("game_mode") == "multiplayer":
+		if state.get("status") != "finished":
+			return
+
+		var error := NetworkManager.request_rematch()
+
+		if error != OK:
+			push_warning("Rematch request failed: " + str(error))
+
+		return
+
 	rematch_requested.emit()
 	get_tree().reload_current_scene()
 
@@ -525,7 +560,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		)
 
 		update_game_ui(state)
-		show_game_over(LOCAL_PLAYER_ID, state)
+		show_game_over(_local_player_id, state)
 
 		get_viewport().set_input_as_handled()
 
@@ -541,3 +576,29 @@ func _demo_match() -> void:
 	state["players"][0]["mana"] = mini(state["players"][0]["mana"] + 4, 30)
 	state["players"][0]["shield"] = mini(state["players"][0]["shield"] + 2, 30)
 	update_game_ui(state)
+func reset_ai_ui() -> void:
+	game_over_overlay.hide()
+	_last_players.clear()
+	_set_waiting(false)
+	_set_analysis_waiting(false)
+
+	_last_message = ""
+
+	for child in message_list.get_children():
+		message_list.remove_child(child)
+		child.queue_free()
+
+	message_input.clear()
+	retry_button.hide()
+	chat_window.hide()
+
+	analysis_text.text = ""
+	analysis_retry_button.hide()
+	analysis_window.hide()
+
+func set_local_player_id(player_id: int) -> void:
+	if player_id in [1, 2]:
+		if _local_player_id != player_id:
+			_last_players.clear()
+
+		_local_player_id = player_id

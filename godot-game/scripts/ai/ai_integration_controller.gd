@@ -8,12 +8,16 @@ var _analysis_pending := false
 var _match_payload: Dictionary = {}
 var _is_test_match := false
 var _cached_analysis: Dictionary = {}
+var _current_match_id: String = ""
+var _match_started_at: int = -1
+var _local_player_id: int = 0
 
 
 func setup(gameplay: Control) -> void:
 	_gameplay = gameplay
 
 	# Start a fresh conversation for the new match.
+	AIClient.cancel_analysis()
 	AIClient.clear_chat_history()
 	_chat_pending = false
 
@@ -23,6 +27,10 @@ func setup(gameplay: Control) -> void:
 	AIClient.chat_completed.connect(_on_chat_completed)
 	AIClient.analysis_completed.connect(_on_analysis_completed)
 	AIClient.request_failed.connect(_on_request_failed)
+	NetworkManager.game_state_updated.connect(_on_network_state_updated)
+	NetworkManager.game_over.connect(_on_network_game_over)
+
+	_on_network_state_updated(NetworkManager.get_game_state())
 
 
 # ---------- Chat integration ----------
@@ -138,3 +146,70 @@ func _on_request_failed(
 			if _analysis_pending:
 				_analysis_pending = false
 				_gameplay.show_analysis_error(message)
+# ---------- Network match lifecycle ----------
+
+func _on_network_state_updated(state: Dictionary) -> void:
+	if state.is_empty():
+		return
+
+	if state.get("status") != "playing":
+		return
+
+	var match_id: String = state.get("match_id", "")
+
+	if match_id.is_empty():
+		return
+
+	if match_id == _current_match_id:
+		return
+
+	_current_match_id = match_id
+	_match_started_at = Time.get_ticks_msec()
+	_local_player_id = NetworkManager.get_local_player_id()
+	_gameplay.set_local_player_id(_local_player_id)
+
+	_reset_match_analysis()
+
+
+func _reset_match_analysis() -> void:
+	AIClient.cancel_analysis()
+	AIClient.clear_chat_history()
+
+	_chat_pending = false
+	_analysis_pending = false
+	_is_test_match = false
+
+	_match_payload.clear()
+	_cached_analysis.clear()
+
+	if is_instance_valid(_gameplay):
+		_gameplay.reset_ai_ui()
+
+
+func _on_network_game_over(
+	_winner_id: Variant,
+	state: Dictionary
+) -> void:
+	if state.get("match_id", "") != _current_match_id:
+		return
+
+	if _match_started_at < 0:
+		return
+
+	if state.get("finish_reason", "") == "turn_advance_failed":
+		return
+
+	if _local_player_id not in [1, 2]:
+		return
+
+	var duration_seconds := int(
+		(Time.get_ticks_msec() - _match_started_at) / 1000.0
+	)
+
+	var payload := MatchAnalysisAdapter.build_payload(
+		state,
+		_local_player_id,
+		duration_seconds
+	)
+
+	set_match_payload(payload, false)
