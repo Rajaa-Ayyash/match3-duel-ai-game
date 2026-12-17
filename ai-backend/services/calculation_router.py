@@ -391,6 +391,400 @@ class CalculationRouter:
     # Multilingual Calculation Routing
     # ==================================================
 
+    def extract_calculation(
+        self,
+        question: str,
+        language: str
+    ) -> str | None:
+
+        text = self.normalize(question)
+
+        text = re.sub(
+            r"(?<!\w)و(?=\d)",
+            "و ",
+            text
+        )
+
+        # Avoid ambiguous decimal and fractional inputs.
+        if re.search(r"\d[./]\d", text):
+            return None
+
+        # Extract numbers without assuming their order.
+        numbers = re.findall(
+            r"(?<!\w)-?\d+(?!\w)",
+            text
+        )
+
+        if not numbers:
+            return None
+
+        resource_aliases = {
+            **self.RESOURCE_ALIASES,
+            "صحتي": "health",
+            "صحتك": "health",
+            "صحته": "health",
+            "درعي": "shield",
+            "درعه": "shield",
+            "ماناي": "mana",
+            "hp": "health"
+        }
+
+        def alternatives(aliases):
+            return "|".join(
+                re.escape(alias)
+                for alias in sorted(
+                    aliases,
+                    key=len,
+                    reverse=True
+                )
+            )
+
+        resource_pattern = alternatives(
+            resource_aliases
+        )
+
+        element_pattern = alternatives(
+            self.ELEMENT_ALIASES
+        )
+
+        resources = {}
+        used_spans = set()
+
+        # Recognize resource values in either order:
+        # 27 shield / shield 27 / صحتي 95
+
+        patterns = [
+            (
+                rf"(?<!\w)(-?\d+)\s*"
+                rf"(?:points?\s+of\s+|نقاط?\s+)?"
+                rf"({resource_pattern})(?!\w)",
+                1,
+                2
+            ),
+            (
+                rf"(?<!\w)({resource_pattern})"
+                rf"\s*(?:is|=|:)?\s*"
+                rf"(-?\d+)(?!\w)",
+                2,
+                1
+            )
+        ]
+
+        for pattern, value_group, name_group in patterns:
+
+            for match in re.finditer(pattern, text):
+
+                resource = resource_aliases[
+                    match.group(name_group)
+                ]
+
+                value = int(
+                    match.group(value_group)
+                )
+
+                span = match.span(value_group)
+
+                if span in used_spans:
+                    continue
+
+                if resource in resources:
+                    return None
+
+                resources[resource] = value
+                used_spans.add(span)
+
+        # Recognize special attack eligibility.
+
+        special_attack = re.search(
+            r"(?<!\w)(?:special attack|"
+            r"الهجوم الخاص|هجوم خاص)(?!\w)",
+            text
+        )
+
+        if (
+            special_attack
+            and set(resources) == {"mana"}
+            and len(numbers) == 1
+        ):
+            return self.calculate_special_attack_mana(
+                resources["mana"],
+                language
+            )
+
+        # Extract the matched tile count and element.
+        # Examples:
+        # 4 Fire tiles
+        # 4 قطع من النار
+        # 4 Nature
+        # 4 tiles of Water
+
+        tile_pattern = (
+            rf"(?<!\w)(-?\d+)\s*"
+            rf"(?:قطع\s+|قطعه\s+|"
+            rf"tiles?\s+)?"
+            rf"(?:من\s+|of\s+)?"
+            rf"({element_pattern})(?!\w)"
+        )
+
+        matches = list(
+            re.finditer(tile_pattern, text)
+        )
+
+        if len(matches) != 1:
+            return None
+
+        match = matches[0]
+
+        tiles = int(match.group(1))
+
+        element = self.ELEMENT_ALIASES[
+            match.group(2)
+        ]
+
+        tile_span = match.span(1)
+
+        if tile_span in used_spans:
+            return None
+
+        used_spans.add(tile_span)
+
+        # Do not silently ignore additional numbers.
+
+        if len(used_spans) != len(numbers):
+            return None
+
+        # Avoid combining different operations.
+
+        if special_attack:
+            return None
+
+        mentioned_elements = {
+            self.ELEMENT_ALIASES[item.group()]
+            for item in re.finditer(
+                rf"(?<!\w)(?:{element_pattern})(?!\w)",
+                text
+            )
+        }
+
+        if mentioned_elements != {element}:
+            return None
+
+        # Require evidence of a matching or damage action.
+
+        action = re.search(
+            r"match|matching|matched|damage|"
+            r"طابق|طابقت|مطابق|جمعت|"
+            r"ضرب|ضرر",
+            text
+        )
+
+        if not action:
+            return None
+
+        error = self.validate_tiles(
+            tiles,
+            language
+        )
+
+        if error:
+            return error
+
+        limits = {
+            "health": c.MAX_HEALTH,
+            "shield": c.MAX_SHIELD,
+            "mana": c.MAX_MANA
+        }
+
+        for resource, value in resources.items():
+
+            maximum = limits[resource]
+
+            if not 0 <= value <= maximum:
+
+                if language == "ar":
+                    return (
+                        f"يجب أن تكون قيمة "
+                        f"{self.ARABIC_RESOURCES[resource]} "
+                        f"بين 0 و{maximum}."
+                    )
+
+                return (
+                    f"{resource.title()} must be "
+                    f"between 0 and {maximum}."
+                )
+
+        # Resource gain calculations.
+
+        resource_effects = {
+            "water": ("shield", c.WATER_SHIELD),
+            "nature": ("health", c.NATURE_HEALING),
+            "magic": ("mana", c.MAGIC_MANA)
+        }
+
+        if element in resource_effects:
+
+            if re.search(
+                r"\bdamage\b|ضرر|الضرر",
+                text
+            ):
+                return None
+
+            resource, per_tile = (
+                resource_effects[element]
+            )
+
+            if set(resources) == {resource}:
+
+                return self.calculate_resource(
+                    resources[resource],
+                    resource,
+                    tiles,
+                    element,
+                    language
+                )
+
+            if resources:
+                return None
+
+            gain = tiles * per_tile
+
+            if language == "ar":
+
+                return (
+                    f"مطابقة {tiles} قطع من "
+                    f"{self.ARABIC_ELEMENTS[element]} "
+                    f"تمنحك {gain} نقاط من "
+                    f"{self.ARABIC_RESOURCES[resource]} "
+                    f"قبل تطبيق الحد الأقصى "
+                    f"البالغ {limits[resource]}."
+                )
+
+            return (
+                f"Matching {tiles} {element.title()} "
+                f"tiles grants {gain} {resource}, "
+                f"subject to the maximum of "
+                f"{limits[resource]}."
+            )
+
+        # Damage without opponent state.
+
+        if not resources:
+
+            return self.calculate_damage(
+                tiles,
+                element,
+                language
+            )
+
+        if "mana" in resources:
+            return None
+
+        # Require an explicit opponent reference
+        # before treating resources as enemy state.
+
+        opponent = re.search(
+            r"opponent|enemy|خصم|عدو",
+            text
+        )
+
+        if not opponent:
+            return None
+
+        # Fire: shield absorbs damage first.
+
+        if element == "fire":
+
+            if "shield" not in resources:
+
+                if language == "ar":
+                    return (
+                        "كم تبلغ قيمة درع الخصم؟ "
+                        "أحتاجها لحساب الضرر على صحته."
+                    )
+
+                return (
+                    "What is the opponent's current "
+                    "shield? I need it to calculate "
+                    "their remaining health."
+                )
+
+            shield = resources["shield"]
+
+            if "health" not in resources:
+
+                return self.calculate_shield_damage(
+                    shield,
+                    tiles,
+                    language
+                )
+
+            result = c.calculate_fire(
+                tiles,
+                shield,
+                resources["health"]
+            )
+
+            if language == "ar":
+
+                return (
+                    f"الضرر الكلي "
+                    f"{result['total_damage']} نقطة. "
+                    f"يمتص الدرع "
+                    f"{result['absorbed_damage']} نقطة. "
+                    f"يصبح درع الخصم "
+                    f"{result['remaining_shield']} "
+                    f"وتصبح صحته "
+                    f"{result['remaining_health']}."
+                )
+
+            return (
+                f"Total damage: "
+                f"{result['total_damage']}. "
+                f"Shield absorbs "
+                f"{result['absorbed_damage']}. "
+                f"Remaining shield: "
+                f"{result['remaining_shield']}. "
+                f"Remaining health: "
+                f"{result['remaining_health']}."
+            )
+
+        # Lightning: bypass shield.
+
+        if element == "lightning":
+
+            if "health" not in resources:
+
+                return self.calculate_damage(
+                    tiles,
+                    element,
+                    language
+                )
+
+            result = c.calculate_lightning(
+                tiles,
+                resources["health"]
+            )
+
+            if language == "ar":
+
+                return (
+                    f"الضرر المباشر "
+                    f"{result['total_damage']} نقطة. "
+                    f"تصبح صحة الخصم "
+                    f"{result['remaining_health']}، "
+                    "ويبقى درعه دون تغيير."
+                )
+
+            return (
+                f"Direct damage: "
+                f"{result['total_damage']}. "
+                f"Remaining health: "
+                f"{result['remaining_health']}. "
+                "The opponent's shield is unchanged."
+            )
+
+        return None
+
     def try_calculate(
         self,
         question: str
@@ -688,7 +1082,10 @@ class CalculationRouter:
 
 
 
-        return None
+        return self.extract_calculation(
+            question,
+            language
+        )
 
 
 calculation_router = CalculationRouter()
