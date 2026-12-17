@@ -1,7 +1,7 @@
-
 import asyncio
 import logging
 import os
+import re
 
 from pathlib import Path
 
@@ -30,6 +30,10 @@ from services.grounded_response_builder_service import (
     grounded_response_builder_service
 )
 
+from services.text_normalization_service import (
+    text_normalization_service
+)
+
 
 load_dotenv(
     Path(__file__).resolve().parents[1] / ".env"
@@ -43,6 +47,59 @@ class OllamaService:
     MAX_ATTEMPTS = 2
     MAX_OUTPUT_TOKENS = 256
     CONTEXT_SIZE = 8192
+    MAX_HISTORY_MESSAGES = 10
+
+    FOLLOWUP_PATTERNS = (
+        re.compile(
+            r"(?:what if i match|what if i matched)"
+            r"\s+(\d+)(?:\s+tiles?)?"
+            r"(?:\s+instead)?\s*\??"
+        ),
+
+        re.compile(
+            r"(?:what about|how about)"
+            r"\s+(\d+)\s+tiles?\s*\??"
+        ),
+
+        re.compile(
+            r"(?:\u0648\u0644\u0648|\u0644\u0648|"
+            r"\u0637\u064a\u0628\s+\u0644\u0648)\s+"
+            r"(?:\u062c\u0645\u0639\u062a|"
+            r"\u0637\u0627\u0628\u0642\u062a|"
+            r"\u0637\u0627\u0628\u0642\u062a\u0647\u0645)"
+            r"\s+(\d+)"
+            r"(?:\s+\u0642\u0637\u0639)?"
+            r"(?:\s+\u0628\u062f\u0644\u0647\u0645)?"
+            r"\s*\??"
+        )
+    )
+
+    TILE_COUNT_PATTERNS = (
+        re.compile(
+            r"(?P<count>\d+)"
+            r"(?=\s+(?:fire|water|nature|lightning|magic)"
+            r"\s+tiles?\b)"
+        ),
+
+        re.compile(
+            r"(?P<count>\d+)"
+            r"(?=\s+\u0642\u0637\u0639\s+"
+            r"(?:\u0645\u0646\s+)?"
+            r"(?:"
+            r"\u0627\u0644\u0646\u0627\u0631|"
+            r"\u0646\u0627\u0631|"
+            r"\u0627\u0644\u0645\u0627\u0621|"
+            r"\u0645\u0627\u0621|"
+            r"\u0627\u0644\u0637\u0628\u064a\u0639\u0629|"
+            r"\u0637\u0628\u064a\u0639\u0629|"
+            r"\u0627\u0644\u0628\u0631\u0642|"
+            r"\u0628\u0631\u0642|"
+            r"\u0627\u0644\u0633\u062d\u0631|"
+            r"\u0633\u062d\u0631|"
+            r"fire|water|nature|lightning|magic"
+            r")\b)"
+        )
+    )
 
     def __init__(self):
 
@@ -83,14 +140,145 @@ class OllamaService:
             localized,
             language
         ):
-
             return None
 
         return localized
 
-    async def generate_response(
+    def _extract_followup_count(
         self,
         question: str
+    ) -> int | None:
+
+        normalized = (
+            text_normalization_service.normalize(
+                question,
+                convert_number_words=True
+            )
+        )
+
+        for pattern in self.FOLLOWUP_PATTERNS:
+
+            match = pattern.fullmatch(normalized)
+
+            if match is not None:
+                return int(match.group(1))
+
+        return None
+
+    def _get_previous_question(
+        self,
+        history: list[dict] | None
+    ) -> str | None:
+
+        if not history:
+            return None
+
+        for message in reversed(
+            history[-self.MAX_HISTORY_MESSAGES:]
+        ):
+
+            if not isinstance(message, dict):
+                continue
+
+            if message.get("role") != "user":
+                continue
+
+            content = message.get("content")
+
+            if not isinstance(content, str):
+                return None
+
+            content = content.strip()
+
+            if not content or len(content) > 500:
+                return None
+
+            if guardrail_service.validate_input(
+                content
+            ) is not None:
+                return None
+
+            # Skip recognized calculation follow-ups.
+
+            if self._extract_followup_count(
+                content
+            ) is not None:
+                continue
+
+            # Find the original calculation question.
+
+            if calculation_router.try_calculate(
+                content
+            ) is not None:
+                return content
+
+            # Stop when the conversation changes topic.
+
+            return None
+
+        return None
+
+    def _resolve_calculation_followup(
+        self,
+        question: str,
+        history: list[dict] | None
+    ) -> str | None:
+
+        new_count = self._extract_followup_count(
+            question
+        )
+
+        if new_count is None:
+            return None
+
+        previous = self._get_previous_question(
+            history
+        )
+
+        if previous is None:
+            return None
+
+        previous_normalized = (
+            text_normalization_service.normalize(
+                previous,
+                convert_number_words=True
+            )
+        )
+
+        matches = []
+
+        for pattern in self.TILE_COUNT_PATTERNS:
+
+            matches.extend(
+                pattern.finditer(previous_normalized)
+            )
+
+        # Avoid guessing when multiple counts exist.
+
+        if len(matches) != 1:
+            return None
+
+        match = matches[0]
+
+        start, end = match.span("count")
+
+        resolved = (
+            previous_normalized[:start]
+            + str(new_count)
+            + previous_normalized[end:]
+        )
+
+        if guardrail_service.validate_input(
+            resolved
+        ) is not None:
+            return None
+
+        return resolved
+
+    async def generate_response(
+        self,
+        question: str,
+        history: list[dict] | None = None
     ) -> str:
 
         language = language_service.detect_language(
@@ -135,7 +323,42 @@ class OllamaService:
 
                 return validated
 
-        # 3. Direct knowledge routing
+        # 3. Contextual calculation follow-up
+
+        if history:
+
+            resolved_question = (
+                self._resolve_calculation_followup(
+                    question,
+                    history
+                )
+            )
+
+            if resolved_question is not None:
+
+                calculation = (
+                    calculation_router.try_calculate(
+                        resolved_question
+                    )
+                )
+
+                if calculation is not None:
+
+                    validated = self._validate_answer(
+                        calculation,
+                        language
+                    )
+
+                    if validated is not None:
+
+                        logger.info(
+                            "Chat response source: "
+                            "contextual_calculation"
+                        )
+
+                        return validated
+
+        # 4. Direct knowledge routing
 
         knowledge = knowledge_router.try_answer(
             question
@@ -156,7 +379,7 @@ class OllamaService:
 
                 return validated
 
-        # 4. Constrained knowledge selection
+        # 5. Constrained knowledge selection
 
         try:
 
@@ -185,7 +408,7 @@ class OllamaService:
                             for message in messages
                         ]
 
-                        # 5. Retry instructions
+                        # Retry instructions
 
                         if attempt > 0:
 
@@ -223,7 +446,7 @@ class OllamaService:
 
                         response.raise_for_status()
 
-                        # 6. Validate model output
+                        # Validate model output
 
                         try:
 
@@ -259,7 +482,7 @@ class OllamaService:
                                 selection.model_dump_json()
                             )
 
-                            # 7. Build grounded response
+                            # Build grounded response
 
                             answer = (
                                 grounded_response_builder_service
@@ -269,7 +492,7 @@ class OllamaService:
                                 )
                             )
 
-                            # 8. Final output validation
+                            # Final output validation
 
                             validated_answer = (
                                 self._validate_answer(
@@ -314,7 +537,7 @@ class OllamaService:
 
                         return validated_answer
 
-            # 9. Safe fallback
+            # Safe fallback
 
             logger.warning(
                 "Knowledge selection failed after all attempts."

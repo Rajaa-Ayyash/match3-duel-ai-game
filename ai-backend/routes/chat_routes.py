@@ -21,9 +21,24 @@ router = APIRouter(
 async def chat(request: ChatRequest) -> ChatResponse:
 
     try:
-        answer = await ollama_service.generate_response(
-            request.question
-        )
+
+        if request.history:
+
+            history = [
+                message.model_dump()
+                for message in request.history
+            ]
+
+            answer = await ollama_service.generate_response(
+                request.question,
+                history=history
+            )
+
+        else:
+
+            answer = await ollama_service.generate_response(
+                request.question
+            )
 
         return ChatResponse(answer=answer)
 

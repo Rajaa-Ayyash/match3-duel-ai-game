@@ -1,4 +1,3 @@
-
 extends Node
 ## HTTP client for the local Match-3 Duel AI backend.
 
@@ -16,6 +15,9 @@ const CHAT_TIMEOUT := 150.0
 const ANALYSIS_TIMEOUT := 45.0
 const HEALTH_TIMEOUT := 5.0
 
+const MAX_HISTORY_MESSAGES := 10
+const MAX_HISTORY_CONTENT_LENGTH := 4000
+
 var base_url: String = DEFAULT_BASE_URL
 
 var _chat_request: HTTPRequest
@@ -25,6 +27,9 @@ var _health_request: HTTPRequest
 var _chat_busy := false
 var _analysis_busy := false
 var _health_busy := false
+
+var _chat_history: Array[Dictionary] = []
+var _pending_question: String = ""
 
 
 func _ready() -> void:
@@ -46,6 +51,40 @@ func _create_request(timeout_seconds: float) -> HTTPRequest:
     return request
 
 
+# ---------- Conversation History ----------
+
+func clear_chat_history() -> void:
+    if _chat_busy:
+        _chat_request.cancel_request()
+
+    _chat_busy = false
+    _chat_history.clear()
+    _pending_question = ""
+
+
+func get_chat_history() -> Array[Dictionary]:
+    return _chat_history.duplicate(true)
+
+
+func _save_chat_exchange(
+    question: String,
+    answer: String
+) -> void:
+
+    _chat_history.append({
+        "role": "user",
+        "content": question
+    })
+
+    _chat_history.append({
+        "role": "assistant",
+        "content": answer.left(MAX_HISTORY_CONTENT_LENGTH)
+    })
+
+    while _chat_history.size() > MAX_HISTORY_MESSAGES:
+        _chat_history.pop_front()
+
+
 # ---------- Public API ----------
 
 func send_chat(question: String) -> void:
@@ -62,17 +101,28 @@ func send_chat(question: String) -> void:
         return
 
     _chat_busy = true
+    _pending_question = question
+
+    var payload := {
+        "question": question,
+        "history": _chat_history.duplicate(true)
+    }
 
     var error := _chat_request.request(
         base_url + CHAT_ENDPOINT,
         ["Content-Type: application/json"],
         HTTPClient.METHOD_POST,
-        JSON.stringify({"question": question})
+        JSON.stringify(payload)
     )
 
     if error != OK:
         _chat_busy = false
-        request_failed.emit("chat", "Could not start the AI request.")
+        _pending_question = ""
+
+        request_failed.emit(
+            "chat",
+            "Could not start the AI request."
+        )
 
 
 func analyze_match(payload: Dictionary) -> void:
@@ -119,7 +169,14 @@ func _on_chat_completed(
     _headers: PackedStringArray,
     body: PackedByteArray
 ) -> void:
+
+    if not _chat_busy:
+        return
+
     _chat_busy = false
+
+    var question := _pending_question
+    _pending_question = ""
 
     var response := _parse_response(
         "chat", result, response_code, body
@@ -132,8 +189,14 @@ func _on_chat_completed(
     var answer: Variant = data.get("answer")
 
     if not (answer is String) or answer.strip_edges().is_empty():
-        request_failed.emit("chat", "Invalid response from the AI assistant.")
+        request_failed.emit(
+            "chat",
+            "Invalid response from the AI assistant."
+        )
         return
+
+    if not question.is_empty():
+        _save_chat_exchange(question, answer)
 
     chat_completed.emit(answer)
 
@@ -180,7 +243,10 @@ func _on_analysis_completed(
         or not (data["recommendation"] is String)
         or not (data["metrics"] is Dictionary)
     ):
-        request_failed.emit("analysis", "Invalid match analysis response.")
+        request_failed.emit(
+            "analysis",
+            "Invalid match analysis response."
+        )
         return
 
     analysis_completed.emit(data)
@@ -198,7 +264,9 @@ func _on_health_completed(
         health_completed.emit(false)
         return
 
-    var data: Variant = JSON.parse_string(body.get_string_from_utf8())
+    var data: Variant = JSON.parse_string(
+        body.get_string_from_utf8()
+    )
 
     if data is Dictionary:
         health_completed.emit(data.get("status") == "healthy")
