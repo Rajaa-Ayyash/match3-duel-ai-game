@@ -22,6 +22,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 
 SoundManager="*res://scripts/ui/sound_manager.gd"
 AIClient="*res://scripts/ai/ai_client.gd"
+NetworkManager="*res://scripts/network/NetworkManager.gd"
 
 [display]
 
