@@ -1,5 +1,6 @@
 extends Control
 const AIIntegrationController = preload("res://scripts/ai/ai_integration_controller.gd")
+const MatchAnalysisFixture = preload("res://tests/match_analysis_fixture.gd")
 ## Gameplay screen UI (Role 1 — UI/UX).
 ##
 ## This script only DISPLAYS data. It does not run the game rules.
@@ -113,6 +114,14 @@ func update_game_ui(state: Dictionary) -> void:
 
 	_show_board(state.get("board", []))
 
+func set_match_analysis_data(
+	payload: Dictionary,
+	is_test_match: bool = false
+) -> void:
+	_ai_controller.set_match_payload(
+		payload,
+		is_test_match
+	)
 
 func show_game_over(winner_id: Variant, state: Dictionary) -> void:
 	if winner_id == null:
@@ -484,14 +493,42 @@ func _on_rematch_button_pressed() -> void:
 	get_tree().reload_current_scene()
 
 
-# Test only (debug build):  G = preview Game Over,  M = preview a match + damage.
+
+# Debug-only integration testing.
 func _unhandled_key_input(event: InputEvent) -> void:
-	if OS.is_debug_build() and event is InputEventKey and event.pressed and event.keycode == KEY_M:
+	if not OS.is_debug_build():
+		return
+
+	if not event is InputEventKey:
+		return
+
+	if not event.pressed or event.echo:
+		return
+
+	if event.keycode == KEY_M:
 		_demo_match()
-	if OS.is_debug_build() and event is InputEventKey and event.pressed and event.keycode == KEY_G:
+
+	elif event.keycode == KEY_G:
+		var payload := MatchAnalysisFixture.create_payload()
+
+		set_match_analysis_data(payload, true)
+
 		var state := _sample_state()
-		state["players"][1]["health"] = 0
+		state["round"] = payload["rounds_played"]
+
+		state["players"][0].merge(
+			payload["player"], true
+		)
+
+		state["players"][1].merge(
+			payload["opponent"], true
+		)
+
+		update_game_ui(state)
 		show_game_over(LOCAL_PLAYER_ID, state)
+
+		get_viewport().set_input_as_handled()
+
 
 
 func _demo_match() -> void:
