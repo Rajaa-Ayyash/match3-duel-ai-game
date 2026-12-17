@@ -599,14 +599,50 @@ class OllamaService:
 
                 return validated
 
-        # 5. Constrained knowledge selection
+
+        # 5. Contextual knowledge routing
+
+        contextual_knowledge = (
+            knowledge_router.try_contextual_answer(
+                question,
+                history
+            )
+        )
+
+        if contextual_knowledge is not None:
+
+            validated = self._validate_answer(
+                contextual_knowledge,
+                language
+            )
+
+            if validated is not None:
+
+                logger.info(
+                    "Chat response source: "
+                    "contextual_knowledge"
+                )
+
+                return validated
+
+        # 6. Constrained knowledge selection
+
 
         try:
 
-            messages = (
-                knowledge_selection_prompt_service
-                .build_messages(question)
-            )
+            if history:
+                messages = (
+                    knowledge_selection_prompt_service
+                    .build_messages(
+                        question,
+                        history=history
+                    )
+                )
+            else:
+                messages = (
+                    knowledge_selection_prompt_service
+                    .build_messages(question)
+                )
 
             schema = (
                 knowledge_selection_schema_service

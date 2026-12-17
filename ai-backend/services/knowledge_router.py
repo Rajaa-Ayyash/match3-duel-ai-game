@@ -412,5 +412,273 @@ class KnowledgeRouter:
         return handler(language)
 
 
-knowledge_router = KnowledgeRouter()
 
+    CONTEXT_RELATIONS = {
+        "shield_bypass": (
+            r"(?:and |so )?(?:can|do|does|will) "
+            r"(?:it|they|these tiles) "
+            r"(?:bypass|ignore|penetrate) (?:the )?shield",
+
+            r"(?:طيب |يعني |هل )?"
+            r"(?:بتتجاوز|بتجاوز|بيتجاوز|تتجاوز|يتجاوز|بتخترق)"
+            r" (?:ال)?درع",
+        ),
+
+        "cost": (
+            r"(?:and )?how much (?:does it cost|is the cost)",
+            r"(?:and )?how much mana does it (?:cost|require)",
+            r"(?:طيب |يعني |و)?كم "
+            r"(?:بكلف|بيكلف|بتكلف|يكلف|تكلفته|تكلفتها)",
+            r"(?:طيب )?كم مانا (?:بحتاج|بيحتاج|يحتاج)",
+        ),
+
+        "same_turn_swap": (
+            r"(?:(?:and|so) )?can i (?:still )?swap "
+            r"(?:tiles )?(?:in|during) (?:the )?same turn",
+
+            r"(?:طيب |يعني |هل )?"
+            r"(?:بقدر|ممكن|استطيع|يمكنني) "
+            r"(?:ابدل|ابدّل|اغير) "
+            r"(?:(?:ال)?قطع )?"
+            r"(?:بنفس|في نفس|خلال نفس) الدور",
+        ),
+
+        "expiration": (
+            r"(?:and )?what happens (?:if|when) "
+            r"(?:it expires|it ends|it runs out)",
+
+            r"(?:طيب |و)?(?:شو|ايش|ماذا) "
+            r"(?:بصير|بيصير|يحدث) "
+            r"(?:لو|اذا|عندما) "
+            r"(?:خلص|انتهى|خلصت|انتهت)",
+        ),
+    }
+
+    CONTEXT_ALLOWED_TOPICS = {
+        "shield_bypass": {
+            "element",
+            "special_attack",
+        },
+        "cost": {
+            "special_attack",
+        },
+        "same_turn_swap": {
+            "special_attack",
+        },
+        "expiration": {
+            "turn",
+            "timeout",
+        },
+    }
+
+    def _detect_context_relation(
+        self,
+        question: str
+    ) -> str | None:
+
+        normalized = self.normalize(question)
+
+        for relation, patterns in (
+            self.CONTEXT_RELATIONS.items()
+        ):
+            for pattern in patterns:
+                if re.fullmatch(pattern, normalized):
+                    return relation
+
+        return None
+
+    def _detect_element_followup(
+        self,
+        question: str
+    ) -> str | None:
+
+        normalized = self.normalize(question)
+
+        match = re.fullmatch(
+            r"(?:what about|how about|and|طيب و|طيب |و)"
+            r"\s*(.+)",
+            normalized
+        )
+
+        if match is None:
+            return None
+
+        entity = match.group(1).strip()
+
+        return self.ELEMENT_ALIASES.get(entity)
+
+    def _get_context_topic(
+        self,
+        history: list[dict] | None
+    ) -> tuple[str, str | None] | None:
+
+        from services.guardrail_service import (
+            guardrail_service
+        )
+
+        if not history:
+            return None
+
+        topic = None
+
+        for message in history[-10:]:
+
+            if not isinstance(message, dict):
+                continue
+
+            if message.get("role") != "user":
+                continue
+
+            content = message.get("content")
+
+            if (
+                not isinstance(content, str)
+                or not content.strip()
+                or len(content) > 500
+            ):
+                topic = None
+                continue
+
+            if guardrail_service.validate_input(
+                content
+            ) is not None:
+                topic = None
+                continue
+
+            detected = self.detect_intent(content)
+
+            if detected is not None:
+
+                intent, entity = detected
+
+                if (
+                    intent == "element"
+                    and entity not in
+                    self.ELEMENT_ALIASES.values()
+                ):
+                    topic = None
+                else:
+                    topic = detected
+
+                continue
+
+            element = self._detect_element_followup(
+                content
+            )
+
+            if (
+                element is not None
+                and topic is not None
+                and topic[0] in {
+                    "element",
+                    "all_elements",
+                    "damage_comparison",
+                }
+            ):
+                topic = ("element", element)
+                continue
+
+            relation = self._detect_context_relation(
+                content
+            )
+
+            if (
+                relation is not None
+                and topic is not None
+                and topic[0] in
+                self.CONTEXT_ALLOWED_TOPICS[relation]
+            ):
+                continue
+
+            # Unknown or unrelated questions reset context.
+            topic = None
+
+        return topic
+
+    def try_contextual_answer(
+        self,
+        question: str,
+        history: list[dict] | None = None
+    ) -> str | None:
+
+        from services.guardrail_service import (
+            guardrail_service
+        )
+
+        if guardrail_service.validate_input(
+            question
+        ) is not None:
+            return None
+
+        # Explicit current questions have priority.
+        if self.detect_intent(question) is not None:
+            return None
+
+        relation = self._detect_context_relation(
+            question
+        )
+
+        element = self._detect_element_followup(
+            question
+        )
+
+        if relation is None and element is None:
+            return None
+
+        topic = self._get_context_topic(history)
+
+        if topic is None:
+            return None
+
+        intent, entity = topic
+
+        language = language_service.detect_language(
+            question
+        )
+
+        if element is not None:
+
+            if intent in {
+                "element",
+                "all_elements",
+                "damage_comparison",
+            }:
+                return answers.get_element_effect(
+                    element,
+                    language
+                )
+
+            return None
+
+        if intent not in self.CONTEXT_ALLOWED_TOPICS[
+            relation
+        ]:
+            return None
+
+
+        if relation == "expiration":
+            return answers.get_timeout_rules(language)
+
+        focused_answer = answers.get_focused_answer(
+            intent=intent,
+            entity=entity,
+            relation=relation,
+            language=language
+        )
+
+        if focused_answer is not None:
+            return focused_answer
+
+        if intent == "special_attack":
+            return answers.get_special_attack(language)
+
+        if intent == "element" and entity is not None:
+            return answers.get_element_effect(
+                entity,
+                language
+            )
+
+        return None
+
+
+knowledge_router = KnowledgeRouter()

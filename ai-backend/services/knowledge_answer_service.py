@@ -457,6 +457,137 @@ class KnowledgeAnswerService:
             f"with a range of {minimum} to {maximum}."
         )
 
+
+    def get_focused_answer(
+        self,
+        intent: str,
+        entity: str | None,
+        relation: str,
+        language: str
+    ) -> str | None:
+
+        mechanics = knowledge_service.get_game_mechanics()
+        attack = mechanics["special_attack"]
+
+        is_arabic = language == "ar"
+
+        if intent == "special_attack":
+
+            if relation == "cost":
+                cost = attack["mana_cost"]
+
+                if is_arabic:
+                    return (
+                        f"يتطلب الهجوم الخاص {cost} من المانا."
+                    )
+
+                return (
+                    f"The special attack costs {cost} mana."
+                )
+
+            if relation == "same_turn_swap":
+
+                if (
+                    attack["consumes_turn"]
+                    or attack["replaces_swap"]
+                ):
+                    if is_arabic:
+                        return (
+                            "لا، لا يمكنك تنفيذ الهجوم الخاص "
+                            "وتبديل القطع في الدور نفسه."
+                        )
+
+                    return (
+                        "No. You cannot perform a special "
+                        "attack and swap tiles in the same turn."
+                    )
+
+                return None
+
+            if relation == "shield_bypass":
+
+                if attack["bypasses_shield"]:
+                    if is_arabic:
+                        return (
+                            "نعم، الهجوم الخاص يتجاوز الدرع."
+                        )
+
+                    return (
+                        "Yes. The special attack bypasses "
+                        "the opponent's shield."
+                    )
+
+                if is_arabic:
+                    return (
+                        "لا، يمتص الدرع ضرر الهجوم الخاص أولاً."
+                    )
+
+                return (
+                    "No. Shield absorbs the special "
+                    "attack's damage first."
+                )
+
+        if (
+            intent == "element"
+            and relation == "shield_bypass"
+            and entity is not None
+        ):
+
+            tile = next(
+                (
+                    item
+                    for item in mechanics["tile_types"]
+                    if item["name"].lower() == entity.lower()
+                ),
+                None
+            )
+
+            if tile is None:
+                return None
+
+            effect = tile["effect"]
+
+            if effect == "normal_damage":
+                if is_arabic:
+                    return (
+                        "لا، هذا النوع من القطع يسبب "
+                        "ضرراً عادياً يمتصه الدرع أولاً."
+                    )
+
+                return (
+                    "No. These tiles deal normal damage, "
+                    "which is absorbed by shield first."
+                )
+
+            if effect == "direct_damage":
+                if is_arabic:
+                    return (
+                        "نعم، هذا النوع من القطع يسبب "
+                        "ضرراً مباشراً يتجاوز الدرع."
+                    )
+
+                return (
+                    "Yes. These tiles deal direct damage "
+                    "that bypasses shield."
+                )
+
+            if effect in {"shield", "healing", "mana"}:
+                if is_arabic:
+                    return (
+                        "هذه القطع لا تسبب ضرراً للخصم، "
+                        "لذلك لا ينطبق عليها تجاوز الدرع."
+                    )
+
+                return (
+                    "These tiles do not deal damage, "
+                    "so shield bypass does not apply."
+                )
+
+        return None
+
+
+
+
     def get_special_attack(self, language: str) -> str:
 
         attack = knowledge_service.get_game_mechanics()[
