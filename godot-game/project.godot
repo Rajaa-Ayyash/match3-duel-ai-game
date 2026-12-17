@@ -18,6 +18,10 @@ config/name="Match-3 Duel"
 run/main_scene="uid://bkotg1w5qys6"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
+[autoload]
+
+NetworkManager="*uid://d3rbhbjusphn3"
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

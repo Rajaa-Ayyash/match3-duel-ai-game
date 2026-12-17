@@ -1,0 +1,66 @@
+[gd_scene format=3 uid="uid://3tfu7yjt0csr"]
+
+[ext_resource type="Script" uid="uid://dwbv0fc3ciih4" path="res://scripts/network/NetworkDemo.gd" id="1_0alla"]
+
+[node name="NetworkDemo" type="Control" unique_id=1055438382]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 40.0
+offset_bottom = 40.0
+script = ExtResource("1_0alla")
+
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=1027316959]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PanelContainer" type="PanelContainer" parent="CenterContainer" unique_id=1009286218]
+custom_minimum_size = Vector2(350, 0)
+layout_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/PanelContainer" unique_id=168611148]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer" unique_id=928199014]
+layout_mode = 2
+text = "Match-3 Multiplayer"
+horizontal_alignment = 1
+
+[node name="IPInput" type="LineEdit" parent="CenterContainer/PanelContainer/VBoxContainer" unique_id=1760521591]
+layout_mode = 2
+text = "127.0.0.1"
+placeholder_text = "Enter Host IP Address"
+
+[node name="HostButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer" unique_id=1782581473]
+layout_mode = 2
+text = "Host Game"
+
+[node name="JoinButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer" unique_id=754169622]
+layout_mode = 2
+text = "Join Game"
+
+[node name="LeaveButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer" unique_id=446195974]
+layout_mode = 2
+text = "Leave Game"
+
+[node name="StatusLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer" unique_id=1173041214]
+layout_mode = 2
+text = "Status: Offline"
+horizontal_alignment = 1
+
+[node name="PlayersLabel" type="Label" parent="CenterContainer/PanelContainer/VBoxContainer" unique_id=1378203364]
+layout_mode = 2
+text = "Players: 0/2"
+horizontal_alignment = 1
+
+[node name="ReadyButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer" unique_id=759423691]
+layout_mode = 2
+text = "Ready"
+
+[node name="StartButton" type="Button" parent="CenterContainer/PanelContainer/VBoxContainer" unique_id=1565390701]
+layout_mode = 2
+text = "Start Game"
