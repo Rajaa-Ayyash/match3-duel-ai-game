@@ -13,6 +13,10 @@ var _cached_analysis: Dictionary = {}
 func setup(gameplay: Control) -> void:
 	_gameplay = gameplay
 
+	# Start a fresh conversation for the new match.
+	AIClient.clear_chat_history()
+	_chat_pending = false
+
 	_gameplay.chat_message_sent.connect(_on_chat_message_sent)
 	_gameplay.analysis_requested.connect(_on_analysis_requested)
 
