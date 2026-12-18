@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://x0s6118slo4p"]
+
+[ext_resource type="Script" uid="uid://vvorc30l5ykv" path="res://scripts/core/Game.gd" id="1"]
+[ext_resource type="Script" uid="uid://cr1vlqsel3r21" path="res://scripts/core/Board.gd" id="2"]
+
+[node name="Game" type="Node2D" unique_id=817692698]
+script = ExtResource("1")
+
+[node name="Board" type="TileMapLayer" parent="." unique_id=734244236]
+script = ExtResource("2")

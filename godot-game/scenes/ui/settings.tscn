@@ -1,0 +1,90 @@
+[gd_scene format=3 uid="uid://mvmu7kwcvo1r"]
+
+[ext_resource type="Script" uid="uid://dwqibt1kk11d" path="res://scripts/ui/settings.gd" id="1_gp"]
+[ext_resource type="Script" path="res://scripts/ui/magic_background.gd" id="magic_bg"]
+
+[node name="Settings" type="Control" unique_id=1186041675]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_gp")
+
+[node name="Background" type="Control" parent="." unique_id=826750345]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("magic_bg")
+
+[node name="Center" type="CenterContainer" parent="." unique_id=482832926]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="Center" unique_id=1262995835]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Center/VBox" unique_id=607347497]
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+theme_override_font_sizes/font_size = 56
+text = "Settings"
+horizontal_alignment = 1
+
+[node name="Panel" type="PanelContainer" parent="Center/VBox" unique_id=37958260]
+layout_mode = 2
+
+[node name="Grid" type="GridContainer" parent="Center/VBox/Panel" unique_id=2037393551]
+layout_mode = 2
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 20
+columns = 2
+
+[node name="MusicLabel" type="Label" parent="Center/VBox/Panel/Grid" unique_id=524059989]
+layout_mode = 2
+text = "Music"
+
+[node name="MusicSlider" type="HSlider" parent="Center/VBox/Panel/Grid" unique_id=1280655125]
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.05
+value = 0.8
+
+[node name="SfxLabel" type="Label" parent="Center/VBox/Panel/Grid" unique_id=1673299449]
+layout_mode = 2
+text = "Sound Effects"
+
+[node name="SfxSlider" type="HSlider" parent="Center/VBox/Panel/Grid" unique_id=2073121715]
+custom_minimum_size = Vector2(260, 0)
+layout_mode = 2
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.05
+value = 0.8
+
+[node name="MuteLabel" type="Label" parent="Center/VBox/Panel/Grid" unique_id=1720567564]
+layout_mode = 2
+text = "Mute All"
+
+[node name="MuteCheck" type="CheckButton" parent="Center/VBox/Panel/Grid" unique_id=1078334918]
+layout_mode = 2
+
+[node name="BackButton" type="Button" parent="Center/VBox" unique_id=1094683332]
+layout_mode = 2
+text = "Save & Back"
+
+[connection signal="pressed" from="Center/VBox/BackButton" to="." method="_on_back_button_pressed"]
+[connection signal="value_changed" from="Center/VBox/Panel/Grid/MusicSlider" to="." method="_on_music_slider_value_changed"]
+[connection signal="value_changed" from="Center/VBox/Panel/Grid/SfxSlider" to="." method="_on_sfx_slider_value_changed"]
+[connection signal="toggled" from="Center/VBox/Panel/Grid/MuteCheck" to="." method="_on_mute_check_toggled"]

@@ -1,0 +1,75 @@
+{
+  "version": "1.0.0",
+  "resource_limits": {
+    "health": {
+      "min": 0,
+      "max": 100
+    },
+    "shield": {
+      "min": 0,
+      "max": 30
+    },
+    "mana": {
+      "min": 0,
+      "max": 30
+    }
+  },
+  "tile_types": [
+    {
+      "id": 0,
+      "name": "Fire",
+      "effect": "normal_damage",
+      "target": "opponent",
+      "value_per_tile": 3,
+      "bypasses_shield": false
+    },
+    {
+      "id": 1,
+      "name": "Water",
+      "effect": "shield",
+      "target": "self",
+      "value_per_tile": 2
+    },
+    {
+      "id": 2,
+      "name": "Nature",
+      "effect": "healing",
+      "target": "self",
+      "value_per_tile": 2
+    },
+    {
+      "id": 3,
+      "name": "Lightning",
+      "effect": "direct_damage",
+      "target": "opponent",
+      "value_per_tile": 2,
+      "bypasses_shield": true
+    },
+    {
+      "id": 4,
+      "name": "Magic",
+      "effect": "mana",
+      "target": "self",
+      "value_per_tile": 2
+    }
+  ],
+  "empty_tile_id": -1,
+  "combat_rules": {
+    "normal_damage_consumes_shield_first": true,
+    "direct_damage_bypasses_shield": true,
+    "clamp_resources_to_limits": true,
+    "resolve_cascades_as_batches": true
+  },
+  "special_attack": {
+    "mana_cost": 20,
+    "damage": 15,
+    "damage_type": "normal_damage",
+    "bypasses_shield": false,
+    "consumes_turn": true,
+    "replaces_swap": true
+  },
+  "scoring": {
+    "points_per_unique_matched_tile": 1,
+    "affects_victory": false
+  }
+}
