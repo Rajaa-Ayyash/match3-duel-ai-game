@@ -105,21 +105,44 @@ class KnowledgeRouter:
             r"متى (?:بتنتهي|تنتهي) المباراة"
         ),
 
-        "special_attack": (
+                "special_attack": (
             r"what is (?:a|the) special attack",
             r"how (?:do i use|does) "
-            r"(?:the )?special attack(?: work)?",
+            r"(?:a |the )?special attack(?: work)?",
+
             r"how much mana does "
-            r"(?:the )?special attack cost",
+            r"(?:a |the )?special attack (?:cost|require|need)",
+
+            r"how much mana do i need "
+            r"(?:for|to use|to perform|to activate) "
+            r"(?:a |the )?special attack",
+
+            r"how much mana is (?:needed|required) "
+            r"(?:for|to use|to perform|to activate) "
+            r"(?:a |the )?special attack",
+
+            r"what is the mana cost of "
+            r"(?:a |the )?special attack",
+
             r"how much damage does "
-            r"(?:the )?special attack deal",
-            r"does (?:the )?special attack bypass shield",
+            r"(?:a |the )?special attack deal",
+
+            r"does (?:a |the )?special attack bypass shield",
+
             r"(?:شو|ايش|ما هو|شو يعني) الهجوم الخاص",
             r"كيف (?:بستخدم|استخدم|بعمل|اعمل) "
             r"(?:ال)?هجوم الخاص",
             r"كيف (?:بشتغل|يعمل) الهجوم الخاص",
+
             r"كم (?:مانا|mana) "
             r"(?:بحتاج|بيحتاج|يحتاج) الهجوم الخاص",
+
+            r"كم (?:مانا|mana) "
+            r"(?:بحتاج|احتاج|لازم) "
+            r"(?:عشان |حتى |ل)?"
+            r"(?:استخدم|اعمل|افعل) الهجوم الخاص",
+
+            r"كم (?:تكلفة|كلفة) الهجوم الخاص",
             r"كم ضرر (?:بعمل|بيعمل|يسبب) الهجوم الخاص",
             r"هل الهجوم الخاص يتجاوز الدرع"
         ),

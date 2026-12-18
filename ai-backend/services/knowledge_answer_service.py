@@ -290,63 +290,58 @@ class KnowledgeAnswerService:
 
         arabic_effects = {
             "normal_damage": (
-                f"تسبب كل قطعة {value} من الضرر العادي "
-                "للخصم، ويمتص الدرع الضرر أولاً."
+                f"كل قطعة مطابقة تسبب {value} من الضرر العادي لخصمك. "
+                "يمتص درع الخصم الضرر أولاً."
             ),
 
             "direct_damage": (
-                f"تسبب كل قطعة {value} من الضرر المباشر "
-                "للخصم، متجاوزة الدرع."
+                f"كل قطعة مطابقة تسبب {value} من الضرر المباشر لخصمك، "
+                "وتتجاوز الدرع."
             ),
 
             "shield": (
-                f"تضيف كل قطعة {value} إلى درع اللاعب. "
-                "لا تسبب هذه القطع ضرراً للخصم، "
-                "وإنما تساعد على حماية صحة اللاعب."
+                f"كل قطعة مطابقة تمنحك {value} نقاط درع لحماية صحتك، "
+                "دون إلحاق ضرر بخصمك."
             ),
 
             "healing": (
-                f"تستعيد كل قطعة {value} من صحة اللاعب. "
-                "لا تسبب هذه القطع ضرراً للخصم، "
-                "وإنما تساعد على استعادة الصحة."
+                f"كل قطعة مطابقة تستعيد {value} نقاط من صحتك، "
+                "دون إلحاق ضرر بخصمك."
             ),
 
             "mana": (
-                f"تضيف كل قطعة {value} إلى مانا اللاعب. "
-                "لا تسبب مطابقتها بحد ذاتها ضرراً للخصم، "
-                "وإنما توفر المانا اللازمة للهجوم الخاص."
+                f"كل قطعة مطابقة تمنحك {value} نقاط مانا "
+                "لتتمكن من استخدام الهجوم الخاص، "
+                "دون إلحاق ضرر مباشر بخصمك."
             )
         }
 
         english_effects = {
             "normal_damage": (
                 f"Each matched tile deals {value} normal "
-                "damage to the opponent. Shield absorbs "
+                "damage to your opponent. Shield absorbs "
                 "the damage first."
             ),
 
             "direct_damage": (
                 f"Each matched tile deals {value} direct "
-                "damage to the opponent, bypassing shield."
+                "damage to your opponent, bypassing shield."
             ),
 
             "shield": (
-                f"Each matched tile grants {value} shield. "
-                "These tiles do not damage the opponent. "
-                "They help protect the player's health."
+                f"Each matched tile grants {value} shield "
+                "to protect your health without damaging your opponent."
             ),
 
             "healing": (
-                f"Each matched tile restores {value} health. "
-                "These tiles do not damage the opponent. "
-                "They help restore the player's health."
+                f"Each matched tile restores {value} health "
+                "without damaging your opponent."
             ),
 
             "mana": (
-                f"Each matched tile grants {value} mana. "
-                "Matching these tiles does not itself damage "
-                "the opponent. They provide mana for "
-                "the special attack."
+                f"Each matched tile grants {value} mana "
+                "to power your special attack, without "
+                "damaging your opponent."
             )
         }
 
@@ -371,6 +366,8 @@ class KnowledgeAnswerService:
             return f"قطع {name}: {description}"
 
         return f"{tile['name']} tiles: {description}"
+
+
 
     def get_all_elements(self, language: str) -> str:
 

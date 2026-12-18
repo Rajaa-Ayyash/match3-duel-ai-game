@@ -58,12 +58,12 @@ def test_knowledge_methods(method, language):
         ),
         (
             "water",
-            "2 إلى درع اللاعب",
+            "تمنحك 2 نقاط درع",
             "2 shield"
         ),
         (
             "nature",
-            "2 من صحة اللاعب",
+            "تستعيد 2 نقاط من صحتك",
             "2 health"
         ),
         (
@@ -73,7 +73,7 @@ def test_knowledge_methods(method, language):
         ),
         (
             "magic",
-            "2 إلى مانا اللاعب",
+            "تمنحك 2 نقاط مانا",
             "2 mana"
         )
     ]

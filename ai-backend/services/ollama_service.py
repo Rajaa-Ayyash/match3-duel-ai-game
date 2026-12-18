@@ -40,6 +40,16 @@ load_dotenv(
 )
 
 logger = logging.getLogger(__name__)
+logger.setLevel(logging.INFO)
+
+if not logger.handlers:
+    handler = logging.StreamHandler()
+    handler.setFormatter(
+        logging.Formatter("[Lumi AI] %(message)s")
+    )
+    logger.addHandler(handler)
+
+logger.propagate = False
 
 
 class OllamaService:
@@ -577,6 +587,18 @@ class OllamaService:
                 )
 
                 return validated
+
+        # Optional semantic selection of verified answer fragments.
+        if os.getenv("SEMANTIC_ANSWERS_ENABLED", "false").lower() == "true":
+            from services.semantic_answer_service import semantic_answer
+            try:
+                answer = await semantic_answer(
+                    question, history, language, self.base_url, self.model
+                )
+                logger.info("Chat response source: semantic_fragments")
+                return answer
+            except (httpx.HTTPError, ValueError, TypeError, KeyError, AttributeError):
+                logger.warning("Semantic selection failed; using existing routing.")
 
         # 4. Direct knowledge routing
 
