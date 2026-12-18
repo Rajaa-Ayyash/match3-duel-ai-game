@@ -88,8 +88,9 @@ func _draw() -> void:
 	var c := size / 2.0
 	var s := minf(size.x, size.y) * 0.44
 
-	# Board slot + soft glow behind the jewel
-	_round_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.28), 10)
+	# Board slot (only for clickable board gems, not icons) + soft glow
+	if mouse_filter != Control.MOUSE_FILTER_IGNORE:
+		_round_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.28), 10)
 	var glow_a := 0.35 + (0.25 * sin(_time * 6.0) if selected else 0.0)
 	for i in 4:
 		draw_circle(c, s * (1.05 + i * 0.09), Color(base, glow_a * (0.22 - i * 0.05)))

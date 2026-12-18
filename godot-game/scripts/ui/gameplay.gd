@@ -101,6 +101,7 @@ var _voice_status: Label
 var _conversation_button: Button
 var _lumi_avatar: Control
 var _match_payload: Dictionary = {}
+var _solo: SoloMatch = null  # only in Single Player
 
 # Stat tiles on the results screen: [statistics key, title, gem icon (-1 = none)]
 const RESULT_STATS := [
@@ -128,12 +129,19 @@ func _ready() -> void:
         var bridge := NetworkBridge.new()
         add_child(bridge)
         bridge.setup(self)
+    elif GameMode.current == GameMode.Mode.SINGLE_PLAYER:
+        Levels.paint_background($Background)
+        _solo = SoloMatch.new()
+        add_child(_solo)
+        _solo.setup(self)
 
 
 # ---------- Functions other roles call ----------
 
 func update_game_ui(state: Dictionary) -> void:
     round_label.text = "Round %d / 30" % state.get("round", 1)
+    if _solo:
+        round_label.text = "Level %d  ·  %s" % [Levels.current, round_label.text]
 
     var is_my_turn: bool = state.get("current_player_id", 1) == _local_player_id
     var time_left: int = state.get("remaining_time", 30)
@@ -216,6 +224,7 @@ func show_game_over(winner_id: Variant, state: Dictionary) -> void:
     var stats: Dictionary = me.get("statistics", _match_payload.get("statistics", {}))
     _fill_stats(stats)
 
+    get_tree().call_group("toast", "hide")  # don't cover the result title
     game_over_overlay.show()
     var panel: Control = $GameOverOverlay/Center/Panel
     panel.pivot_offset = panel.size / 2.0
@@ -301,6 +310,7 @@ func show_toast(text: String, color := Color(1, 0.88, 0.6)) -> void:
     label.add_theme_color_override("font_color", color)
     label.top_level = true
     label.z_index = 20
+    label.add_to_group("toast")
     add_child(label)
     await get_tree().process_frame
     if not is_instance_valid(label):
@@ -330,6 +340,55 @@ func animate_match(cells: Array) -> void:
         t.tween_property(gem, "scale", Vector2(1.35, 1.35), 0.25)
         t.tween_property(gem, "modulate:a", 0.0, 0.3)
     await t.finished
+    _board_data = []  # the gems are invisible now: always redraw the next board
+
+
+## Slides two gems into each other's place. go_back = true for a wrong move.
+func animate_swap(a: Vector2i, b: Vector2i, go_back := false) -> void:
+    var first := _gem_at(a.y, a.x)
+    var second := _gem_at(b.y, b.x)
+    var first_home := first.position
+    var second_home := second.position
+    var t := create_tween().set_trans(Tween.TRANS_SINE)
+    t.tween_property(first, "position", second_home, 0.18)
+    t.parallel().tween_property(second, "position", first_home, 0.18)
+    if go_back:
+        t.tween_property(first, "position", first_home, 0.18)
+        t.parallel().tween_property(second, "position", second_home, 0.18)
+    await t.finished
+    first.position = first_home
+    second.position = second_home
+
+
+## New gems drop in from above. falls[Vector2i(col, row)] = rows to fall.
+func animate_fall(falls: Dictionary) -> void:
+    if falls.is_empty():
+        return
+    board.clip_contents = true
+    var row_height := _gem_at(1, 0).position.y - _gem_at(0, 0).position.y
+    var t := create_tween().set_parallel().set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+    for cell in falls:
+        var gem := _gem_at(cell.y, cell.x)
+        var home := gem.position.y
+        gem.position.y = home - falls[cell] * row_height
+        t.tween_property(gem, "position:y", home, 0.3 + falls[cell] * 0.05)
+    await t.finished
+    board.clip_contents = false
+
+
+## Single Player: level name and stars on the results screen + "Next Level".
+func show_level_result(stars: int) -> void:
+    result_round.text = "Level %d: %s  ·  %s" % [Levels.current, Levels.info()["name"], result_round.text]
+    if stars == 0:
+        return
+    result_round.text += "  ·  " + Levels.stars_text(stars)
+    if Levels.has_next():
+        var next := Button.new()
+        next.text = "Next Level"
+        next.pressed.connect(func():
+            Levels.current += 1
+            get_tree().reload_current_scene())
+        rematch_button.get_parent().add_child(next)
 
 
 ## Floating "-9" / "+4" above a player's panel, with a matching sound.
@@ -745,6 +804,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
     if NetworkManager.get_game_state().get("game_mode", "") == "multiplayer":
         return
+
+    if _solo and event.keycode in [KEY_M, KEY_G]:
+        _solo.stop()  # the preview must not mix with the real match
 
     if event.keycode == KEY_M:
         _demo_match()
