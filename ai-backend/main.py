@@ -17,6 +17,7 @@ load_dotenv(
 from routes.chat_routes import router as chat_router
 from routes.health_routes import router as health_router
 from routes.analysis_routes import router as analysis_router
+from routes.voice_routes import router as voice_router
 
 
 logger = logging.getLogger(__name__)
@@ -119,6 +120,7 @@ app = FastAPI(
 app.include_router(chat_router)
 app.include_router(health_router)
 app.include_router(analysis_router)
+app.include_router(voice_router)
 
 
 @app.get("/", tags=["System"])

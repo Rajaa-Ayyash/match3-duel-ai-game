@@ -519,12 +519,11 @@ class CalculationRouter:
         # 4 tiles of Water
 
         tile_pattern = (
-            rf"(?<!\w)(-?\d+)\s*"
-            rf"(?:قطع\s+|قطعه\s+|"
-            rf"tiles?\s+)?"
-            rf"(?:من\s+|of\s+)?"
-            rf"({element_pattern})(?!\w)"
-        )
+    rf"(?<!\w)(-?\d+)\s*"
+    rf"(?:(?:قطع|قطعه|قطعة|بلاط|بلاطه|بلاطة|بلاطات|tiles?)\s+)?"
+    rf"(?:من\s+|of\s+)?"
+    rf"({element_pattern})(?!\w)"
+)
 
         matches = list(
             re.finditer(tile_pattern, text)

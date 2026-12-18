@@ -5,6 +5,8 @@ signal chat_completed(answer: String)
 signal analysis_completed(data: Dictionary)
 signal health_completed(available: bool)
 signal request_failed(operation: String, message: String)
+signal transcription_completed(text: String, language: String)
+signal synthesis_completed(audio: PackedByteArray)
 
 const DEFAULT_BASE_URL := "http://127.0.0.1:8000"
 const CHAT_ENDPOINT := "/api/v1/chat"
@@ -14,6 +16,14 @@ const HEALTH_ENDPOINT := "/api/v1/health"
 const CHAT_TIMEOUT := 150.0
 const ANALYSIS_TIMEOUT := 45.0
 const HEALTH_TIMEOUT := 5.0
+const TRANSCRIPTION_ENDPOINT := "/api/v1/voice/transcribe"
+const SYNTHESIS_ENDPOINT := "/api/v1/voice/synthesize"
+
+const TRANSCRIPTION_TIMEOUT := 70.0
+const SYNTHESIS_TIMEOUT := 40.0
+
+const MAX_AUDIO_BYTES := 6291456
+const MAX_SPEECH_TEXT_LENGTH := 4000
 
 const MAX_HISTORY_MESSAGES := 10
 const MAX_HISTORY_CONTENT_LENGTH := 4000
@@ -27,6 +37,11 @@ var _health_request: HTTPRequest
 var _chat_busy := false
 var _analysis_busy := false
 var _health_busy := false
+var _transcription_request: HTTPRequest
+var _synthesis_request: HTTPRequest
+
+var _transcription_busy := false
+var _synthesis_busy := false
 
 var _chat_history: Array[Dictionary] = []
 var _pending_question: String = ""
@@ -39,9 +54,20 @@ func _ready() -> void:
     _analysis_request = _create_request(ANALYSIS_TIMEOUT)
     _health_request = _create_request(HEALTH_TIMEOUT)
 
+    _transcription_request = _create_request(TRANSCRIPTION_TIMEOUT)
+    _synthesis_request = _create_request(SYNTHESIS_TIMEOUT)
+
     _chat_request.request_completed.connect(_on_chat_completed)
     _analysis_request.request_completed.connect(_on_analysis_completed)
     _health_request.request_completed.connect(_on_health_completed)
+
+    _transcription_request.request_completed.connect(
+        _on_transcription_completed
+    )
+
+    _synthesis_request.request_completed.connect(
+        _on_synthesis_completed
+    )
 
 
 func _create_request(timeout_seconds: float) -> HTTPRequest:
@@ -344,3 +370,261 @@ func _parse_response(
         "ok": true,
         "data": data
     }
+    # ---------- Voice API ----------
+
+func is_voice_busy() -> bool:
+    return _transcription_busy or _synthesis_busy
+
+
+func cancel_voice() -> void:
+    if _transcription_busy:
+        _transcription_request.cancel_request()
+
+    if _synthesis_busy:
+        _synthesis_request.cancel_request()
+
+    _transcription_busy = false
+    _synthesis_busy = false
+
+
+func transcribe_audio(
+    audio: PackedByteArray,
+    language: String = "en"
+) -> void:
+
+    if is_voice_busy():
+        request_failed.emit(
+            "transcription",
+            "Voice assistant is busy."
+        )
+        return
+
+    if language not in ["en", "ar"]:
+        request_failed.emit(
+            "transcription",
+            "Unsupported speech language."
+        )
+        return
+
+    if audio.is_empty() or audio.size() > MAX_AUDIO_BYTES:
+        request_failed.emit(
+            "transcription",
+            "Invalid recording size."
+        )
+        return
+
+    _transcription_busy = true
+
+    var error := _transcription_request.request_raw(
+        base_url + TRANSCRIPTION_ENDPOINT + "?language=" + language,
+        ["Content-Type: audio/wav"],
+        HTTPClient.METHOD_POST,
+        audio
+    )
+
+    if error != OK:
+        _transcription_busy = false
+
+        request_failed.emit(
+            "transcription",
+            "Could not start speech recognition."
+        )
+
+
+func synthesize_speech(
+    text: String,
+    language: String = "auto"
+) -> void:
+
+    text = text.strip_edges()
+
+    if is_voice_busy():
+        request_failed.emit(
+            "synthesis",
+            "Voice assistant is busy."
+        )
+        return
+
+    if language not in ["auto", "en", "ar"]:
+        request_failed.emit(
+            "synthesis",
+            "Unsupported speech language."
+        )
+        return
+
+    if text.is_empty() or text.length() > MAX_SPEECH_TEXT_LENGTH:
+        request_failed.emit(
+            "synthesis",
+            "Invalid speech text length."
+        )
+        return
+
+    _synthesis_busy = true
+
+    var payload := {
+        "text": text,
+        "language": language
+    }
+
+    var error := _synthesis_request.request(
+        base_url + SYNTHESIS_ENDPOINT,
+        ["Content-Type: application/json"],
+        HTTPClient.METHOD_POST,
+        JSON.stringify(payload)
+    )
+
+    if error != OK:
+        _synthesis_busy = false
+
+        request_failed.emit(
+            "synthesis",
+            "Could not start speech synthesis."
+        )
+
+
+# ---------- Voice callbacks ----------
+
+func _on_transcription_completed(
+    result: int,
+    response_code: int,
+    _headers: PackedStringArray,
+    body: PackedByteArray
+) -> void:
+
+    if not _transcription_busy:
+        return
+
+    _transcription_busy = false
+
+    if not _validate_voice_response(
+        "transcription",
+        result,
+        response_code
+    ):
+        return
+
+    var data: Variant = JSON.parse_string(
+        body.get_string_from_utf8()
+    )
+
+    if not (data is Dictionary):
+        request_failed.emit(
+            "transcription",
+            "Invalid transcription response."
+        )
+        return
+
+    var text: Variant = data.get("text")
+    var language: Variant = data.get("language")
+
+    if not (text is String) or text.strip_edges().is_empty():
+        request_failed.emit(
+            "transcription",
+            "No speech was recognized."
+        )
+        return
+
+    if not (language is String) or language not in ["en", "ar"]:
+        request_failed.emit(
+            "transcription",
+            "Invalid transcription language."
+        )
+        return
+
+    transcription_completed.emit(text, language)
+
+
+func _on_synthesis_completed(
+    result: int,
+    response_code: int,
+    _headers: PackedStringArray,
+    body: PackedByteArray
+) -> void:
+
+    if not _synthesis_busy:
+        return
+
+    _synthesis_busy = false
+
+    if not _validate_voice_response(
+        "synthesis",
+        result,
+        response_code
+    ):
+        return
+
+    if (
+        body.size() <= 44
+        or body.slice(0, 4).get_string_from_ascii() != "RIFF"
+        or body.slice(8, 12).get_string_from_ascii() != "WAVE"
+    ):
+        request_failed.emit(
+            "synthesis",
+            "Invalid audio response."
+        )
+        return
+
+    synthesis_completed.emit(body)
+
+
+func _validate_voice_response(
+    operation: String,
+    result: int,
+    response_code: int
+) -> bool:
+
+    if result == HTTPRequest.RESULT_TIMEOUT:
+        request_failed.emit(
+            operation,
+            "Voice request timed out. Please try again."
+        )
+        return false
+
+    if result != HTTPRequest.RESULT_SUCCESS:
+        request_failed.emit(
+            operation,
+            "Could not connect to the voice service."
+        )
+        return false
+
+    match response_code:
+        200:
+            return true
+
+        413:
+            request_failed.emit(
+                operation,
+                "The recording is too large."
+            )
+
+        415:
+            request_failed.emit(
+                operation,
+                "Unsupported audio format."
+            )
+
+        422:
+            request_failed.emit(
+                operation,
+                "Invalid voice input."
+            )
+
+        429:
+            request_failed.emit(
+                operation,
+                "Voice assistant is busy. Please try again."
+            )
+
+        503:
+            request_failed.emit(
+                operation,
+                "Voice service is temporarily unavailable."
+            )
+
+        _:
+            request_failed.emit(
+                operation,
+                "Unexpected voice service error (%d)." % response_code
+            )
+
+    return false
