@@ -24,6 +24,8 @@ const MatchAnalysisFixture = preload("res://tests/match_analysis_fixture.gd")
 ##   or call show_ai_error(message)       -> shows the error + "Try again"
 ##   listen to analysis_requested          -> ask the AI to analyze the match
 ##   then call display_ai_analysis({summary, strengths, mistakes, tips})
+##   (shown in sections on the results screen: summary, strengths,
+##    areas to improve, coach tip — max 3 points per list)
 ##   or call show_analysis_error(message)
 
 signal special_attack_requested
@@ -57,10 +59,15 @@ const MAX_STATS := {"health": 100, "shield": 30, "mana": 30}
 @onready var player_stats: VBoxContainer = $Margin/VBox/Main/PlayerPanel/Stats
 @onready var opponent_stats: VBoxContainer = $Margin/VBox/Main/OpponentPanel/Stats
 @onready var special_attack_button: Button = $Margin/VBox/ActionBar/SpecialAttackButton
+@onready var pause_button: Button = $Margin/VBox/ActionBar/PauseButton
+@onready var rematch_button: Button = $GameOverOverlay/Center/Panel/VBox/Buttons/RematchButton
 @onready var pause_overlay: Control = $PauseOverlay
 @onready var game_over_overlay: Control = $GameOverOverlay
-@onready var result_title: Label = $GameOverOverlay/Center/Panel/VBox/Title
-@onready var result_summary: Label = $GameOverOverlay/Center/Panel/VBox/Summary
+@onready var result_title: Label = $GameOverOverlay/Center/Panel/VBox/Header/Title
+@onready var result_round: Label = $GameOverOverlay/Center/Panel/VBox/Header/RoundInfo
+@onready var result_vs: HBoxContainer = $GameOverOverlay/Center/Panel/VBox/VsRow
+@onready var stats_row: HBoxContainer = $GameOverOverlay/Center/Panel/VBox/StatsRow
+@onready var stats_title: Label = $GameOverOverlay/Center/Panel/VBox/StatsTitle
 @onready var chat_window: Control = $ChatWindow
 @onready var chat_scroll: ScrollContainer = $ChatWindow/Center/Panel/VBox/Messages
 @onready var message_list: VBoxContainer = $ChatWindow/Center/Panel/VBox/Messages/MessageList
@@ -69,15 +76,19 @@ const MAX_STATS := {"health": 100, "shield": 30, "mana": 30}
 @onready var message_input: LineEdit = $ChatWindow/Center/Panel/VBox/InputRow/MessageInput
 @onready var send_button: Button = $ChatWindow/Center/Panel/VBox/InputRow/SendButton
 
-@onready var analysis_window: Control = $AnalysisWindow
-@onready var analysis_text: RichTextLabel = $AnalysisWindow/Center/Panel/VBox/Content/AnalysisText
-@onready var analysis_status: Label = $AnalysisWindow/Center/Panel/VBox/StatusLabel
-@onready var analysis_retry_button: Button = $AnalysisWindow/Center/Panel/VBox/RetryButton
+@onready var analysis_window: Control = $GameOverOverlay/Center/Panel/VBox/AISection
+@onready var analysis_text: Label = $GameOverOverlay/Center/Panel/VBox/AISection/VBox/Summary
+@onready var analysis_status: Label = $GameOverOverlay/Center/Panel/VBox/AISection/VBox/Header/StatusLabel
+@onready var analysis_retry_button: Button = $GameOverOverlay/Center/Panel/VBox/AISection/VBox/Header/RetryButton
+@onready var strengths_list: VBoxContainer = $GameOverOverlay/Center/Panel/VBox/AISection/VBox/Columns/StrengthsBox/VBox/List
+@onready var improve_list: VBoxContainer = $GameOverOverlay/Center/Panel/VBox/AISection/VBox/Columns/ImproveBox/VBox/List
+@onready var coach_tip: Label = $GameOverOverlay/Center/Panel/VBox/AISection/VBox/TipBox/HBox/Tip
 
 @onready var player_panel: PanelContainer = $Margin/VBox/Main/PlayerPanel
 @onready var opponent_panel: PanelContainer = $Margin/VBox/Main/OpponentPanel
 
 var _selected: Gem = null
+var _board_data: Array = []
 var _last_players: Array = []
 var _waiting_for_ai := false
 var _last_message := ""
@@ -86,6 +97,17 @@ var _voice_language: OptionButton
 var _voice_record_button: Button
 var _voice_listen_button: Button
 var _voice_status: Label
+var _match_payload: Dictionary = {}
+
+# Stat tiles on the results screen: [statistics key, title, gem icon (-1 = none)]
+const RESULT_STATS := [
+    ["damage_dealt", "Damage Dealt", 0],
+    ["healing_received", "Healing", 2],
+    ["shield_gained", "Shield Gained", 1],
+    ["special_attacks_used", "Special Attacks", 4],
+    ["tiles_matched", "Tiles Matched", 3],
+    ["timeouts", "Timeouts", -1],
+]
 
 
 func _ready() -> void:
@@ -97,6 +119,12 @@ func _ready() -> void:
     _ai_controller = AIIntegrationController.new()
     add_child(_ai_controller)
     _ai_controller.setup(self)
+
+    # Two-player online match -> let the bridge talk to Masa's NetworkManager.
+    if NetworkManager.get_game_state().get("game_mode", "") == "multiplayer":
+        var bridge := NetworkBridge.new()
+        add_child(bridge)
+        bridge.setup(self)
 
 
 # ---------- Functions other roles call ----------
@@ -143,33 +171,48 @@ func update_game_ui(state: Dictionary) -> void:
         )
 
     _show_board(state.get("board", []))
-    
+
 
 func set_match_analysis_data(
     payload: Dictionary,
     is_test_match: bool = false
 ) -> void:
+    _match_payload = payload.duplicate(true)
     _ai_controller.set_match_payload(
         payload,
         is_test_match
     )
 
+## Shows the results screen: Victory/Defeat banner, both players,
+## match statistics and the AI analysis (requested automatically).
+## Statistics come from players[i]["statistics"] in the state, or from the
+## payload given to set_match_analysis_data().
 func show_game_over(winner_id: Variant, state: Dictionary) -> void:
     voice_cancel_requested.emit()
     chat_window.hide()
+    var won: bool = winner_id == _local_player_id
     if winner_id == null:
         result_title.text = "Draw!"
-    elif winner_id == _local_player_id:
-        result_title.text = "You Win!"
     else:
-        result_title.text = "You Lose"
-    SoundManager.play("lose" if winner_id != _local_player_id and winner_id != null else "win")
-    var lines := []
+        result_title.text = "Victory!" if won else "Defeat"
+    result_title.add_theme_color_override("font_color",
+        Color(1, 0.84, 0.42) if won or winner_id == null else Color(0.95, 0.45, 0.45))
+    SoundManager.play("win" if won or winner_id == null else "lose")
+    result_round.text = "Round %d / 30" % state.get("round", 1)
+
+    var me: Dictionary = {}
+    var them: Dictionary = {}
     for p in state.get("players", []):
-        lines.append("%s: Health %d · Shield %d · Mana %d · Score %d" % [
-            p.get("name", "?"), p.get("health", 0), p.get("shield", 0),
-            p.get("mana", 0), p.get("score", 0)])
-    result_summary.text = "\n".join(lines)
+        if p.get("id") == _local_player_id:
+            me = p
+        else:
+            them = p
+    _fill_result_card(result_vs.get_node("PlayerCard"), me, "You")
+    _fill_result_card(result_vs.get_node("OpponentCard"), them, GameMode.opponent_name())
+
+    var stats: Dictionary = me.get("statistics", _match_payload.get("statistics", {}))
+    _fill_stats(stats)
+
     game_over_overlay.show()
     var panel: Control = $GameOverOverlay/Center/Panel
     panel.pivot_offset = panel.size / 2.0
@@ -178,6 +221,97 @@ func show_game_over(winner_id: Variant, state: Dictionary) -> void:
     var t := create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
     t.tween_property(panel, "scale", Vector2.ONE, 0.45)
     t.tween_property(panel, "modulate:a", 1.0, 0.25)
+
+    # Give Role 4 a moment to store the match data, then ask for the analysis.
+    await get_tree().create_timer(0.3).timeout
+    if game_over_overlay.visible:
+        _request_analysis()
+
+
+func _fill_result_card(card: Control, p: Dictionary, fallback_name: String) -> void:
+    var player_name: String = p.get("name", fallback_name)
+    card.get_node("HBox/Info/Name").text = player_name
+    card.get_node("HBox/Avatar/Letter").text = _initial(player_name)
+    card.get_node("HBox/Info/HP").text = "%d HP" % p.get("health", 0)
+    card.get_node("HBox/Info/Score").text = "%d Score" % p.get("score", 0)
+
+
+func _fill_stats(stats: Dictionary) -> void:
+    for child in stats_row.get_children():
+        child.queue_free()
+    stats_title.visible = not stats.is_empty()
+    stats_row.visible = not stats.is_empty()
+    if stats.is_empty():
+        return
+    for entry in RESULT_STATS:
+        var value: Variant = stats.get(entry[0], 0)
+        if value is Dictionary:  # tiles_matched is per element -> add them up
+            var total := 0
+            for v in value.values():
+                total += int(v)
+            value = total
+        stats_row.add_child(_make_stat_tile(str(value), entry[1], entry[2]))
+
+
+func _make_stat_tile(value: String, title: String, icon: int) -> Control:
+    var tile := PanelContainer.new()
+    tile.custom_minimum_size = Vector2(142, 0)
+    var style := StyleBoxFlat.new()
+    style.bg_color = Color(0.05, 0.02, 0.1, 0.7)
+    style.border_color = Color(0.86, 0.66, 0.3, 0.45)
+    style.set_border_width_all(1)
+    style.set_corner_radius_all(10)
+    style.set_content_margin_all(6)
+    tile.add_theme_stylebox_override("panel", style)
+    var row := HBoxContainer.new()
+    row.add_theme_constant_override("separation", 8)
+    tile.add_child(row)
+    if icon >= 0:
+        var gem := Gem.new()
+        gem.custom_minimum_size = Vector2(34, 34)
+        gem.element = icon
+        gem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        gem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+        row.add_child(gem)
+    var col := VBoxContainer.new()
+    col.add_theme_constant_override("separation", -4)
+    row.add_child(col)
+    var v := Label.new()
+    v.text = value
+    v.theme_type_variation = &"TitleLabel"
+    v.add_theme_font_size_override("font_size", 24)
+    col.add_child(v)
+    var n := Label.new()
+    n.text = title
+    n.add_theme_font_size_override("font_size", 13)
+    n.add_theme_color_override("font_color", Color(0.8, 0.75, 0.9))
+    col.add_child(n)
+    return tile
+
+
+## Short message in the middle-top of the screen ("Wait for your turn!").
+func show_toast(text: String, color := Color(1, 0.88, 0.6)) -> void:
+    var label := Label.new()
+    label.text = text
+    label.theme_type_variation = &"TitleLabel"
+    label.add_theme_font_size_override("font_size", 30)
+    label.add_theme_color_override("font_color", color)
+    label.top_level = true
+    label.z_index = 20
+    add_child(label)
+    await get_tree().process_frame
+    if not is_instance_valid(label):
+        return
+    label.global_position = Vector2((size.x - label.size.x) / 2.0, 64)
+    var t := create_tween()
+    t.tween_interval(1.6)
+    t.tween_property(label, "modulate:a", 0.0, 0.5)
+    t.tween_callback(label.queue_free)
+
+
+func set_rematch_button(text: String, disabled: bool) -> void:
+    rematch_button.text = text
+    rematch_button.disabled = disabled
 
 
 ## Matched gems grow, fade and burst into sparkles. Role 2: `await` this,
@@ -247,13 +381,20 @@ func _shake_node(node: Control) -> void:
 func _show_player(stats: VBoxContainer, p: Dictionary) -> void:
     var player_name: String = p.get("name", "Player")
     stats.get_node("NameLabel").text = player_name
-    stats.get_node("Avatar/Letter").text = player_name.left(1).to_upper()
+    stats.get_node("Avatar/Letter").text = _initial(player_name)
     for key in ["health", "shield", "mana"]:
         var title: String = key.capitalize()
         stats.get_node(title + "Label").text = "%s  %d / %d" % [title, p.get(key, 0), MAX_STATS[key]]
         var bar: ProgressBar = stats.get_node(title + "Bar")
         create_tween().tween_property(bar, "value", float(p.get(key, 0)), 0.35)
     stats.get_node("ScoreLabel").text = "Score: %d" % p.get("score", 0)
+
+
+## Avatar letter: "Player 2" -> "2", "Raghad" -> "R".
+func _initial(player_name: String) -> String:
+    if player_name.begins_with("Player ") and player_name.length() > 7:
+        return player_name.substr(7, 1)
+    return player_name.left(1).to_upper()
 
 
 func _highlight_panel(panel: PanelContainer, active: bool) -> void:
@@ -267,7 +408,26 @@ func _highlight_panel(panel: PanelContainer, active: bool) -> void:
 
 
 func _show_board(data: Array) -> void:
+    if data == _board_data:
+        return  # nothing changed (e.g. a timer tick) -> keep selection & animations
+    _board_data = data.duplicate(true)
     _selected = null
+    var cells := 0
+    for row in data:
+        cells += row.size()
+    var existing := board.get_children().filter(func(n): return not n.is_queued_for_deletion())
+    if existing.size() == cells:
+        # Same board size: just change the jewels in place (no flicker).
+        var i := 0
+        for r in data.size():
+            for c in data[r].size():
+                var gem: Gem = existing[i]
+                gem.element = data[r][c]
+                gem.selected = false
+                gem.scale = Vector2.ONE
+                gem.modulate.a = 1.0
+                i += 1
+        return
     for child in board.get_children():
         child.queue_free()
     for r in data.size():
@@ -290,10 +450,11 @@ func shake_tile(row: int, col: int) -> void:
 
 
 func _gem_at(row: int, col: int) -> Gem:
+    var gems := board.get_children().filter(func(n): return not n.is_queued_for_deletion())
     var i := row * BOARD_SIZE + col
-    if i < 0 or i >= board.get_child_count():
+    if i < 0 or i >= gems.size():
         return null
-    return board.get_child(i) as Gem
+    return gems[i] as Gem
 
 
 # First click selects a gem, a click on a neighbour asks to swap them.
@@ -354,7 +515,10 @@ func _on_resume_button_pressed() -> void:
 
 
 func _on_main_menu_button_pressed() -> void:
+    voice_cancel_requested.emit()
     get_tree().paused = false
+    if NetworkManager.peer != null:
+        NetworkManager.leave_game()
     get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
 
 
@@ -402,6 +566,8 @@ func _on_message_input_text_submitted(text: String) -> void:
 
 
 func _on_retry_button_pressed() -> void:
+    if _waiting_for_ai or not message_input.editable:
+        return
     retry_button.hide()
     _set_waiting(true)
     _request_reply(_last_message)
@@ -473,40 +639,52 @@ func _add_chat_bubble(text: String, from_player: bool, is_error := false) -> voi
     chat_scroll.scroll_vertical = int(chat_scroll.get_v_scroll_bar().max_value)
 
 
-func _on_analysis_button_pressed() -> void:
-    analysis_window.show()
-    _request_analysis()
+# ---------- AI match analysis (inside the results screen) ----------
 
-
-# ---------- AI match analysis window ----------
-
-## Role 4 calls this with the AI result. Keys: summary, strengths, mistakes, tips
-## (strengths/mistakes/tips are arrays of short strings). Missing keys are skipped.
+## Role 4 calls this with the AI result. Keys: summary (String),
+## strengths, mistakes, tips (Arrays of short strings). Missing keys are skipped.
 func display_ai_analysis(result: Dictionary) -> void:
     _set_analysis_waiting(false)
-    var text := ""
-    if result.has("summary"):
-        text += "[b]Summary[/b]\n%s\n\n" % result["summary"]
-    for section in [["strengths", "Strengths"], ["mistakes", "Mistakes"], ["tips", "Tips"]]:
-        var items: Array = result.get(section[0], [])
-        if items.is_empty():
-            continue
-        text += "[b]%s[/b]\n" % section[1]
-        for item in items:
-            text += "• %s\n" % item
-        text += "\n"
-    analysis_text.text = text.strip_edges()
+    analysis_retry_button.hide()
+    analysis_text.remove_theme_color_override("font_color")
+    var summary := str(result.get("summary", ""))
+    analysis_text.text = summary
+    _fill_list(strengths_list, result.get("strengths", []), Color(0.55, 1, 0.65))
+    _fill_list(improve_list, result.get("mistakes", []), Color(1, 0.75, 0.4))
+    var tips: Array = result.get("tips", [])
+    coach_tip.text = str(tips[0]) if not tips.is_empty() else "—"
 
 
 func show_analysis_error(message: String = "Couldn't analyze the match.") -> void:
     _set_analysis_waiting(false)
-    analysis_text.text = "[color=#ff8080]%s[/color]" % message
+    analysis_text.text = message
+    analysis_text.add_theme_color_override("font_color", Color(1, 0.55, 0.55))
     analysis_retry_button.show()
+
+
+func _fill_list(list: VBoxContainer, items: Array, bullet_color: Color) -> void:
+    for child in list.get_children():
+        child.queue_free()
+    if items.is_empty():
+        items = ["—"]
+    for item in items.slice(0, 3):  # keep it short: max 3 points
+        var l := RichTextLabel.new()
+        l.bbcode_enabled = true
+        l.fit_content = true
+        l.scroll_active = false
+        l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+        l.add_theme_font_size_override("normal_font_size", 15)
+        l.text = "[color=#%s]◆[/color] %s" % [bullet_color.to_html(false), str(item)]
+        list.add_child(l)
 
 
 func _request_analysis() -> void:
     analysis_retry_button.hide()
-    analysis_text.text = ""
+    analysis_text.remove_theme_color_override("font_color")
+    analysis_text.text = "The AI is reviewing your match..."
+    _fill_list(strengths_list, ["..."], Color(0.55, 1, 0.65))
+    _fill_list(improve_list, ["..."], Color(1, 0.75, 0.4))
+    coach_tip.text = "..."
     _set_analysis_waiting(true)
     if analysis_requested.has_connections():
         analysis_requested.emit()
@@ -527,10 +705,6 @@ func _set_analysis_waiting(waiting: bool) -> void:
 
 func _on_analysis_retry_button_pressed() -> void:
     _request_analysis()
-
-
-func _on_close_analysis_button_pressed() -> void:
-    analysis_window.hide()
 
 
 func _on_rematch_button_pressed() -> void:
@@ -561,6 +735,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
         return
 
     if not event.pressed or event.echo:
+        return
+
+    if NetworkManager.get_game_state().get("game_mode", "") == "multiplayer":
         return
 
     if event.keycode == KEY_M:
@@ -617,7 +794,13 @@ func reset_ai_ui() -> void:
 
     analysis_text.text = ""
     analysis_retry_button.hide()
-    analysis_window.hide()
+    _match_payload.clear()
+    analysis_text.remove_theme_color_override("font_color")
+    _fill_list(strengths_list, [], Color(0.55, 1, 0.65))
+    _fill_list(improve_list, [], Color(1, 0.75, 0.4))
+    coach_tip.text = ""
+    _fill_stats({})
+    set_rematch_button("Play Again", false)
 
 func set_local_player_id(player_id: int) -> void:
     if player_id in [1, 2]:
