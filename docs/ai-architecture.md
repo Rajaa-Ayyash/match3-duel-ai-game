@@ -1,4 +1,3 @@
-
 # Match-3 Duel — AI System Architecture
 
 ## 1. Introduction
@@ -62,8 +61,7 @@ flowchart TD
     R --> G
 ```
 
-Godot integration represents the intended client
-architecture and is pending end-to-end implementation.
+Godot integration is implemented; the diagram above is a simplified historical view of the pipelines. Section 6 describes current chat and voice behavior.
 
 ## 4. Architectural Layers
 
@@ -106,110 +104,11 @@ runtime configuration, and knowledge grounding.
 
 No weight-based fine-tuning has been performed.
 
-## 6. Game Assistant Pipeline
+## 6. Current assistant and voice pipeline
 
-### 6.1 Input Validation
+Input validation and fairness guardrails precede contextual and direct deterministic calculation routing. Direct and contextual knowledge routing handle supported rules. Other questions use structured LLM fact selection from an approved catalog; validated identifiers are converted into grounded answers by Python. The optional semantic-answer experiment is disabled in the delivery configuration. Output restrictions and localized refusals handle detected unsupported requests. The catalog is backed by JSON rules, not vector retrieval. Fact selection can still misunderstand paraphrases.
 
-Incoming requests are validated using Pydantic
-and application-level guardrails.
-
-The assistant restricts:
-
-- Empty or excessively long questions.
-- Detected prompt injection attempts.
-- Detected unrelated requests.
-- Prohibited competitive move recommendations.
-
-Guardrails use rule-based detection and are
-not a complete security boundary.
-
-### 6.2 Deterministic Calculation Routing
-
-Supported numerical questions are identified
-by the calculation router.
-
-Recognized calculations are executed using
-Python rather than language model arithmetic.
-
-The calculation service implements game
-mechanics involving:
-
-- Fire damage.
-- Lightning damage.
-- Shield absorption.
-- Health restoration.
-- Mana generation.
-- Resource limits.
-- Special attacks.
-
-Not every implemented calculation is currently
-exposed through natural-language routing.
-
-Unsupported question patterns proceed to
-the language model pipeline.
-
-### 6.3 Knowledge Grounding
-
-The game knowledge base consists of:
-
-- knowledge/game_rules.json
-- knowledge/game_mechanics.json
-
-These files contain structured information
-about the game's rules, combat mechanics,
-resource limits, and victory conditions.
-
-The knowledge service loads and caches
-the JSON documents.
-
-The prompt service combines the game
-knowledge with assistant instructions.
-
-The complete small knowledge context is
-provided to the language model.
-
-The current implementation does not use
-embedding-based retrieval or a vector database.
-
-### 6.4 Prompt Engineering
-
-Assistant instructions define:
-
-- The model's role.
-- Permitted subject matter.
-- Grounding requirements.
-- Competitive fairness restrictions.
-- Missing-information handling.
-- Response style.
-
-The assistant is instructed to avoid inventing
-rules or mechanics that are not supported by
-the supplied knowledge.
-
-### 6.5 Language Model Inference
-
-The Ollama service communicates with the
-local inference runtime through HTTP.
-
-The model receives system instructions,
-game knowledge, and the player's question.
-
-The service uses asynchronous HTTP requests
-to avoid blocking the API event loop during
-network communication.
-
-### 6.6 Output Guardrails
-
-Generated answers are checked using
-application-level output restrictions.
-
-Detected inappropriate or unsupported
-response patterns may be replaced with
-predefined refusal messages.
-
-These checks reduce selected failure modes
-but do not guarantee factual correctness
-for every possible question.
+Lumi supports typed and continuous spoken conversation in English and Arabic. Godot records PCM WAV, whisper.cpp transcribes locally, the same chat pipeline answers, and Piper synthesizes WAV playback. Silence detection submits speech automatically and listening resumes after playback. Music and effects are temporarily muted to reduce microphone leakage. Voice is optional; Arabic recognition and synthesis are imperfect.
 
 ## 7. Post-Match Analysis Pipeline
 
@@ -547,8 +446,7 @@ The architecture supports:
 - Automatic fallback tests.
 - Real local-model evaluations.
 
-The automated test suite recorded 205 passing
-tests during development.
+The latest recorded backend suite passed 1,562 tests.
 
 Real-model evaluation covered nine synthetic
 post-match scenarios, including eight eligible
@@ -578,7 +476,7 @@ not a guarantee of universal correctness.
 - Post-match feedback is currently English.
 - The model has not undergone weight-based
   fine-tuning.
-- Full Godot integration remains pending.
+- Cross-device and broader end-to-end verification remain pending.
 
 ## 15. Conclusion
 

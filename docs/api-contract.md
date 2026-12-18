@@ -1,4 +1,3 @@
-
 # Match-3 Duel — AI API Contract
 
 ## 1. Overview
@@ -66,6 +65,7 @@ POST /api/v1/chat
 | Field | Type | Required | Constraints |
 |---|---|---|---|
 | question | string | Yes | 1–500 characters |
+| history | array | No | Up to 10 user/assistant messages; content 1–4000 characters each |
 
 ### Example Request
 
@@ -380,6 +380,15 @@ Example HTTP 503 response:
 Model failure alone normally triggers fallback
 rather than HTTP 503.
 
+## Voice endpoints
+
+| Method | Path | Request | Response |
+|---|---|---|---|
+| POST | `/api/v1/voice/transcribe` | Raw PCM16 WAV; language query `en` or `ar` | JSON `text`, `language` |
+| POST | `/api/v1/voice/synthesize` | JSON `text`, `language` (`auto`, `en`, `ar`) | `audio/wav` |
+
+Audio limit: 30 seconds and 6 MiB by default; synthesis text limit: 4000 characters. Voice must be enabled and local executables/models configured. Invalid input may return 422, oversized audio 413, busy service 429, unavailable service 503. Consult live Swagger/OpenAPI for exact current validation.
+
 ## 6. Godot Client Responsibilities
 
 The Godot client is responsible for:
@@ -442,8 +451,8 @@ http://127.0.0.1:8000/openapi.json
 | Evidence Selection | Implemented |
 | Automatic Analysis Fallback | Implemented |
 | API Integration Tests | Passed |
-| Godot Client Integration | Pending |
-| Final Game State Alignment | Pending |
+| Godot Client Integration | Implemented and manually exercised |
+| Final Game State Alignment | Integrated; broader verification pending |
 
 The API contract reflects the implemented AI backend.
 

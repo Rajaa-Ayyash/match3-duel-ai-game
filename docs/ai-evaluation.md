@@ -1,5 +1,12 @@
-
 # Match-3 Duel — AI Evaluation Report
+
+## Current verification — December 18, 2026
+
+Latest backend regression: 1,562 passed, one warning, 6.16 seconds. The historical report below records the December 16 checkpoint, not the current test count. A recent live ten-question sample yielded seven correct and three failed answers (two calculations correct, four of seven rules questions correct, one scope refusal correct). This small sample predates the final color-label update and is not a general accuracy estimate. Actual single-player and localhost multiplayer analysis were observed; voice works but Arabic speech quality remains limited. See [testing](testing.md).
+
+---
+
+## Historical evaluation — December 16, 2026
 
 ## 1. Executive Summary
 
