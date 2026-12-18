@@ -31,7 +31,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="VBox" type="VBoxContainer" parent="Center"]
-custom_minimum_size = Vector2(560, 0)
+custom_minimum_size = Vector2(600, 0)
 layout_mode = 2
 
 [node name="Title" type="Label" parent="Center/VBox"]
@@ -46,13 +46,7 @@ layout_mode = 2
 
 [node name="VBox" type="VBoxContainer" parent="Center/VBox/Panel"]
 layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="NameInput" type="LineEdit" parent="Center/VBox/Panel/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 24
-placeholder_text = "Your name"
-max_length = 16
+theme_override_constants/separation = 12
 
 [node name="HostButton" type="Button" parent="Center/VBox/Panel/VBox"]
 layout_mode = 2
@@ -87,8 +81,31 @@ text = "Host a game or join one."
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="StartButton" type="Button" parent="Center/VBox"]
+[node name="PlayersTitle" type="Label" parent="Center/VBox/Panel/VBox"]
+visible = false
 layout_mode = 2
+theme_type_variation = &"TitleLabel"
+theme_override_font_sizes/font_size = 26
+text = "Players"
+horizontal_alignment = 1
+
+[node name="PlayersList" type="VBoxContainer" parent="Center/VBox/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Buttons" type="HBoxContainer" parent="Center/VBox"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ReadyButton" type="Button" parent="Center/VBox/Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ready"
+
+[node name="StartButton" type="Button" parent="Center/VBox/Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
 disabled = true
 text = "Start Match"
 
@@ -98,5 +115,7 @@ text = "Back"
 
 [connection signal="pressed" from="Center/VBox/Panel/VBox/HostButton" to="." method="_on_host_button_pressed"]
 [connection signal="pressed" from="Center/VBox/Panel/VBox/JoinRow/JoinButton" to="." method="_on_join_button_pressed"]
-[connection signal="pressed" from="Center/VBox/StartButton" to="." method="_on_start_button_pressed"]
+[connection signal="text_submitted" from="Center/VBox/Panel/VBox/JoinRow/IpInput" to="." method="_on_ip_input_text_submitted"]
+[connection signal="pressed" from="Center/VBox/Buttons/ReadyButton" to="." method="_on_ready_button_pressed"]
+[connection signal="pressed" from="Center/VBox/Buttons/StartButton" to="." method="_on_start_button_pressed"]
 [connection signal="pressed" from="Center/VBox/BackButton" to="." method="_on_back_button_pressed"]

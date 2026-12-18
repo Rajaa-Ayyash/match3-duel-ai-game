@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://bv5wobwrkax5d" path="res://scripts/ui/gameplay.gd" id="1_gp"]
 [ext_resource type="Script" path="res://scripts/ui/magic_background.gd" id="magic_bg"]
 [ext_resource type="Script" path="res://scripts/ui/ornate_box.gd" id="ornate"]
+[ext_resource type="Script" path="res://scripts/ui/gem.gd" id="gem_icon"]
 
 [sub_resource type="StyleBoxFlat" id="fill_health"]
 bg_color = Color(0.86, 0.2, 0.3, 1)
@@ -59,6 +60,102 @@ corner_radius_top_left = 52
 corner_radius_top_right = 52
 corner_radius_bottom_right = 52
 corner_radius_bottom_left = 52
+
+[sub_resource type="StyleBox" id="result_panel"]
+script = ExtResource("ornate")
+content_margin_left = 30.0
+content_margin_top = 22.0
+content_margin_right = 30.0
+content_margin_bottom = 20.0
+bg_color = Color(0.11, 0.05, 0.2, 0.98)
+border_width = 3
+corner_radius = 14
+glow_color = Color(1, 0.75, 0.3, 0.25)
+glow_size = 24
+
+[sub_resource type="StyleBox" id="player_card"]
+script = ExtResource("ornate")
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 20.0
+content_margin_bottom = 10.0
+border_color = Color(0.35, 0.6, 1, 1)
+corner_radius = 12
+gem_color = Color(0.25, 0.55, 1, 1)
+glow_color = Color(0.3, 0.5, 1, 0.3)
+glow_size = 10
+
+[sub_resource type="StyleBox" id="opponent_card"]
+script = ExtResource("ornate")
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 20.0
+content_margin_bottom = 10.0
+border_color = Color(0.95, 0.35, 0.35, 1)
+corner_radius = 12
+gem_color = Color(0.95, 0.25, 0.3, 1)
+glow_color = Color(1, 0.3, 0.3, 0.3)
+glow_size = 10
+
+[sub_resource type="StyleBox" id="ai_panel"]
+script = ExtResource("ornate")
+content_margin_left = 18.0
+content_margin_top = 14.0
+content_margin_right = 18.0
+content_margin_bottom = 14.0
+bg_color = Color(0.16, 0.08, 0.3, 0.95)
+border_color = Color(0.7, 0.45, 1, 1)
+corner_radius = 12
+corner_gems = false
+gem_color = Color(0.7, 0.4, 1, 1)
+
+[sub_resource type="StyleBoxFlat" id="good_box"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.05, 0.2, 0.12, 0.7)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.3, 0.85, 0.5, 0.8)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="improve_box"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.25, 0.12, 0.03, 0.7)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.6, 0.25, 0.8)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="tip_box"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.25, 0.18, 0.05, 0.75)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.8, 0.35, 0.85)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
 
 [sub_resource type="StyleBox" id="overlay_panel"]
 script = ExtResource("ornate")
@@ -375,7 +472,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.03, 0.0, 0.07, 0.72)
+color = Color(0.03, 0.0, 0.07, 0.8)
 
 [node name="Center" type="CenterContainer" parent="GameOverOverlay" unique_id=1916774676]
 layout_mode = 1
@@ -386,38 +483,274 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Panel" type="PanelContainer" parent="GameOverOverlay/Center" unique_id=1978845522]
-custom_minimum_size = Vector2(420, 0)
+custom_minimum_size = Vector2(1000, 0)
 layout_mode = 2
-theme_override_styles/panel = SubResource("overlay_panel")
+theme_override_styles/panel = SubResource("result_panel")
 
 [node name="VBox" type="VBoxContainer" parent="GameOverOverlay/Center/Panel" unique_id=1619733960]
 layout_mode = 2
+theme_override_constants/separation = 10
 
-[node name="Title" type="Label" parent="GameOverOverlay/Center/Panel/VBox" unique_id=1610134105]
+[node name="Header" type="VBoxContainer" parent="GameOverOverlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = -6
+
+[node name="Subtitle" type="Label" parent="GameOverOverlay/Center/Panel/VBox/Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.7, 0.45, 1)
+theme_override_font_sizes/font_size = 16
+text = "✦  MATCH COMPLETE  ✦"
+horizontal_alignment = 1
+
+[node name="Title" type="Label" parent="GameOverOverlay/Center/Panel/VBox/Header" unique_id=1610134105]
 layout_mode = 2
 theme_type_variation = &"TitleLabel"
-theme_override_font_sizes/font_size = 48
-text = "You Win!"
+theme_override_font_sizes/font_size = 60
+text = "Victory!"
 horizontal_alignment = 1
 
-[node name="Summary" type="Label" parent="GameOverOverlay/Center/Panel/VBox" unique_id=497088148]
+[node name="RoundInfo" type="Label" parent="GameOverOverlay/Center/Panel/VBox/Header"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
-text = "You: Health 100 · Shield 0 · Mana 0 · Score 0
-Opponent: Health 0 · Shield 0 · Mana 0 · Score 0"
+theme_override_colors/font_color = Color(0.8, 0.75, 0.9, 1)
+theme_override_font_sizes/font_size = 17
+text = "Round 1 / 30"
 horizontal_alignment = 1
 
-[node name="AnalysisButton" type="Button" parent="GameOverOverlay/Center/Panel/VBox" unique_id=1532329599]
+[node name="VsRow" type="HBoxContainer" parent="GameOverOverlay/Center/Panel/VBox"]
 layout_mode = 2
-text = "AI Match Analysis"
+theme_override_constants/separation = 28
+alignment = 1
 
-[node name="RematchButton" type="Button" parent="GameOverOverlay/Center/Panel/VBox" unique_id=822080936]
+[node name="PlayerCard" type="PanelContainer" parent="GameOverOverlay/Center/Panel/VBox/VsRow"]
+custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
-text = "Rematch"
+theme_override_styles/panel = SubResource("player_card")
 
-[node name="ResultMenuButton" type="Button" parent="GameOverOverlay/Center/Panel/VBox" unique_id=1152499790]
+[node name="HBox" type="HBoxContainer" parent="GameOverOverlay/Center/Panel/VBox/VsRow/PlayerCard"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Avatar" type="PanelContainer" parent="GameOverOverlay/Center/Panel/VBox/VsRow/PlayerCard/HBox"]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("avatar")
+
+[node name="Letter" type="Label" parent="GameOverOverlay/Center/Panel/VBox/VsRow/PlayerCard/HBox/Avatar"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "Y"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Info" type="VBoxContainer" parent="GameOverOverlay/Center/Panel/VBox/VsRow/PlayerCard/HBox"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="GameOverOverlay/Center/Panel/VBox/VsRow/PlayerCard/HBox/Info"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.8, 0.95, 1)
+theme_override_font_sizes/font_size = 18
+text = "You"
+
+[node name="HP" type="Label" parent="GameOverOverlay/Center/Panel/VBox/VsRow/PlayerCard/HBox/Info"]
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+theme_override_font_sizes/font_size = 32
+text = "100 HP"
+
+[node name="Score" type="Label" parent="GameOverOverlay/Center/Panel/VBox/VsRow/PlayerCard/HBox/Info"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "0 Score"
+
+[node name="Vs" type="Label" parent="GameOverOverlay/Center/Panel/VBox/VsRow"]
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+theme_override_font_sizes/font_size = 40
+text = "VS"
+vertical_alignment = 1
+
+[node name="OpponentCard" type="PanelContainer" parent="GameOverOverlay/Center/Panel/VBox/VsRow"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("opponent_card")
+
+[node name="HBox" type="HBoxContainer" parent="GameOverOverlay/Center/Panel/VBox/VsRow/OpponentCard"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Avatar" type="PanelContainer" parent="GameOverOverlay/Center/Panel/VBox/VsRow/OpponentCard/HBox"]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/panel = SubResource("avatar")
+
+[node name="Letter" type="Label" parent="GameOverOverlay/Center/Panel/VBox/VsRow/OpponentCard/HBox/Avatar"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "C"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Info" type="VBoxContainer" parent="GameOverOverlay/Center/Panel/VBox/VsRow/OpponentCard/HBox"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="GameOverOverlay/Center/Panel/VBox/VsRow/OpponentCard/HBox/Info"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.8, 0.95, 1)
+theme_override_font_sizes/font_size = 18
+text = "Opponent"
+
+[node name="HP" type="Label" parent="GameOverOverlay/Center/Panel/VBox/VsRow/OpponentCard/HBox/Info"]
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+theme_override_font_sizes/font_size = 32
+text = "100 HP"
+
+[node name="Score" type="Label" parent="GameOverOverlay/Center/Panel/VBox/VsRow/OpponentCard/HBox/Info"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "0 Score"
+
+[node name="StatsTitle" type="Label" parent="GameOverOverlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.7, 0.45, 1)
+theme_override_font_sizes/font_size = 18
+text = "Match Statistics"
+horizontal_alignment = 1
+
+[node name="StatsRow" type="HBoxContainer" parent="GameOverOverlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="AISection" type="PanelContainer" parent="GameOverOverlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("ai_panel")
+
+[node name="VBox" type="VBoxContainer" parent="GameOverOverlay/Center/Panel/VBox/AISection"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Header" type="HBoxContainer" parent="GameOverOverlay/Center/Panel/VBox/AISection/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Icon" type="Control" parent="GameOverOverlay/Center/Panel/VBox/AISection/VBox/Header"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("gem_icon")
+element = 4
+
+[node name="Title" type="Label" parent="GameOverOverlay/Center/Panel/VBox/AISection/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"TitleLabel"
+theme_override_font_sizes/font_size = 24
+text = "AI Performance Analysis"
+
+[node name="StatusLabel" type="Label" parent="GameOverOverlay/Center/Panel/VBox/AISection/VBox/Header"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.7, 1, 1)
+theme_override_font_sizes/font_size = 17
+text = "Analyzing your match..."
+
+[node name="RetryButton" type="Button" parent="GameOverOverlay/Center/Panel/VBox/AISection/VBox/Header"]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Try again"
+
+[node name="Summary" type="Label" parent="GameOverOverlay/Center/Panel/VBox/AISection/VBox"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "Your match analysis will appear here."
+autowrap_mode = 3
+max_lines_visible = 3
+
+[node name="Columns" type="HBoxContainer" parent="GameOverOverlay/Center/Panel/VBox/AISection/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="StrengthsBox" type="PanelContainer" parent="GameOverOverlay/Center/Panel/VBox/AISection/VBox/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("good_box")
+
+[node name="VBox" type="VBoxContainer" parent="GameOverOverlay/Center/Panel/VBox/AISection/VBox/Columns/StrengthsBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="GameOverOverlay/Center/Panel/VBox/AISection/VBox/Columns/StrengthsBox/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 1, 0.6, 1)
+theme_override_font_sizes/font_size = 20
+text = "✦ Your Strengths"
+
+[node name="List" type="VBoxContainer" parent="GameOverOverlay/Center/Panel/VBox/AISection/VBox/Columns/StrengthsBox/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="ImproveBox" type="PanelContainer" parent="GameOverOverlay/Center/Panel/VBox/AISection/VBox/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("improve_box")
+
+[node name="VBox" type="VBoxContainer" parent="GameOverOverlay/Center/Panel/VBox/AISection/VBox/Columns/ImproveBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="GameOverOverlay/Center/Panel/VBox/AISection/VBox/Columns/ImproveBox/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.72, 0.35, 1)
+theme_override_font_sizes/font_size = 20
+text = "✦ Areas to Improve"
+
+[node name="List" type="VBoxContainer" parent="GameOverOverlay/Center/Panel/VBox/AISection/VBox/Columns/ImproveBox/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="TipBox" type="PanelContainer" parent="GameOverOverlay/Center/Panel/VBox/AISection/VBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("tip_box")
+
+[node name="HBox" type="HBoxContainer" parent="GameOverOverlay/Center/Panel/VBox/AISection/VBox/TipBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="TipTitle" type="Label" parent="GameOverOverlay/Center/Panel/VBox/AISection/VBox/TipBox/HBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.42, 1)
+theme_override_font_sizes/font_size = 18
+text = "✦ AI Coach Tip"
+
+[node name="Tip" type="Label" parent="GameOverOverlay/Center/Panel/VBox/AISection/VBox/TipBox/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+text = "—"
+autowrap_mode = 3
+max_lines_visible = 2
+
+[node name="Buttons" type="HBoxContainer" parent="GameOverOverlay/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="ResultMenuButton" type="Button" parent="GameOverOverlay/Center/Panel/VBox/Buttons" unique_id=1152499790]
+custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
 text = "Main Menu"
+
+[node name="RematchButton" type="Button" parent="GameOverOverlay/Center/Panel/VBox/Buttons" unique_id=822080936]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+text = "Play Again"
 
 [node name="ChatWindow" type="Control" parent="." unique_id=455845126]
 visible = false
@@ -496,92 +829,15 @@ max_length = 300
 layout_mode = 2
 text = "Send"
 
-[node name="AnalysisWindow" type="Control" parent="." unique_id=1878177470]
-visible = false
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="Dim" type="ColorRect" parent="AnalysisWindow" unique_id=1806075039]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.03, 0.0, 0.07, 0.72)
-
-[node name="Center" type="CenterContainer" parent="AnalysisWindow" unique_id=1897765184]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="Panel" type="PanelContainer" parent="AnalysisWindow/Center" unique_id=424992800]
-custom_minimum_size = Vector2(620, 560)
-layout_mode = 2
-theme_override_styles/panel = SubResource("overlay_panel")
-
-[node name="VBox" type="VBoxContainer" parent="AnalysisWindow/Center/Panel" unique_id=914792204]
-layout_mode = 2
-
-[node name="Header" type="HBoxContainer" parent="AnalysisWindow/Center/Panel/VBox" unique_id=1353097276]
-layout_mode = 2
-
-[node name="Title" type="Label" parent="AnalysisWindow/Center/Panel/VBox/Header" unique_id=898016268]
-layout_mode = 2
-theme_type_variation = &"TitleLabel"
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 36
-text = "Match Analysis"
-
-[node name="CloseButton" type="Button" parent="AnalysisWindow/Center/Panel/VBox/Header" unique_id=1504908830]
-layout_mode = 2
-text = "X"
-
-[node name="Content" type="ScrollContainer" parent="AnalysisWindow/Center/Panel/VBox" unique_id=857066367]
-layout_mode = 2
-size_flags_vertical = 3
-horizontal_scroll_mode = 0
-
-[node name="AnalysisText" type="RichTextLabel" parent="AnalysisWindow/Center/Panel/VBox/Content" unique_id=572437478]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-theme_override_font_sizes/normal_font_size = 22
-theme_override_font_sizes/bold_font_size = 24
-bbcode_enabled = true
-fit_content = true
-
-[node name="StatusLabel" type="Label" parent="AnalysisWindow/Center/Panel/VBox" unique_id=1948064609]
-visible = false
-layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.7, 0.9, 1)
-theme_override_font_sizes/font_size = 20
-text = "Analyzing your match..."
-
-[node name="RetryButton" type="Button" parent="AnalysisWindow/Center/Panel/VBox" unique_id=2117502845]
-visible = false
-layout_mode = 2
-size_flags_horizontal = 0
-text = "Try again"
-
 [connection signal="pressed" from="Margin/VBox/ActionBar/SpecialAttackButton" to="." method="_on_special_attack_button_pressed"]
 [connection signal="pressed" from="Margin/VBox/ActionBar/AIChatButton" to="." method="_on_ai_chat_button_pressed"]
 [connection signal="pressed" from="Margin/VBox/ActionBar/PauseButton" to="." method="_on_pause_button_pressed"]
 [connection signal="pressed" from="PauseOverlay/Center/Panel/VBox/ResumeButton" to="." method="_on_resume_button_pressed"]
 [connection signal="pressed" from="PauseOverlay/Center/Panel/VBox/PauseMenuButton" to="." method="_on_main_menu_button_pressed"]
-[connection signal="pressed" from="GameOverOverlay/Center/Panel/VBox/AnalysisButton" to="." method="_on_analysis_button_pressed"]
-[connection signal="pressed" from="GameOverOverlay/Center/Panel/VBox/RematchButton" to="." method="_on_rematch_button_pressed"]
-[connection signal="pressed" from="GameOverOverlay/Center/Panel/VBox/ResultMenuButton" to="." method="_on_main_menu_button_pressed"]
+[connection signal="pressed" from="GameOverOverlay/Center/Panel/VBox/Buttons/RematchButton" to="." method="_on_rematch_button_pressed"]
+[connection signal="pressed" from="GameOverOverlay/Center/Panel/VBox/Buttons/ResultMenuButton" to="." method="_on_main_menu_button_pressed"]
 [connection signal="pressed" from="ChatWindow/Center/Panel/VBox/Header/CloseButton" to="." method="_on_close_chat_button_pressed"]
 [connection signal="pressed" from="ChatWindow/Center/Panel/VBox/RetryButton" to="." method="_on_retry_button_pressed"]
 [connection signal="text_submitted" from="ChatWindow/Center/Panel/VBox/InputRow/MessageInput" to="." method="_on_message_input_text_submitted"]
 [connection signal="pressed" from="ChatWindow/Center/Panel/VBox/InputRow/SendButton" to="." method="_on_send_button_pressed"]
-[connection signal="pressed" from="AnalysisWindow/Center/Panel/VBox/Header/CloseButton" to="." method="_on_close_analysis_button_pressed"]
-[connection signal="pressed" from="AnalysisWindow/Center/Panel/VBox/RetryButton" to="." method="_on_analysis_retry_button_pressed"]
+[connection signal="pressed" from="GameOverOverlay/Center/Panel/VBox/AISection/VBox/Header/RetryButton" to="." method="_on_analysis_retry_button_pressed"]
