@@ -19,6 +19,11 @@ var _voice_operation := ""
 var _recording_language := "en"
 var _latest_ai_reply := ""
 var _cached_speech := PackedByteArray()
+var _conversation := false
+var _saved_bus_mutes: Dictionary = {}
+var _resume_generation := 0
+var _voice_draft := false
+var _auto_speak_reply := false
 
 
 func setup(gameplay: Control) -> void:
@@ -51,10 +56,15 @@ func _on_chat_message_sent(message: String) -> void:
     if _chat_pending:
         return
 
-    _cancel_voice()
+    var speak_reply := _voice_draft
+    var continuous := _conversation
+    _cancel_voice(continuous)
+    _conversation = continuous
+    _auto_speak_reply = speak_reply or continuous
     _chat_pending = true
     _refresh_voice_controls()
 
+    _gameplay.set_voice_status("Thinking...")
     AIClient.send_chat(message)
 
 
@@ -64,12 +74,17 @@ func _on_chat_completed(answer: String) -> void:
 
     _chat_pending = false
 
+    var speak_reply := _auto_speak_reply
+    _auto_speak_reply = false
     _latest_ai_reply = answer
     _cached_speech.clear()
 
     if is_instance_valid(_gameplay):
         _gameplay.display_ai_response(answer)
+        _gameplay.set_voice_status("")
         _refresh_voice_controls()
+        if speak_reply and _gameplay.chat_window.visible:
+            _on_voice_listen_requested()
 
 
 # ---------- Match analysis integration ----------
@@ -159,6 +174,10 @@ func _on_request_failed(
         "chat":
             if _chat_pending:
                 _chat_pending = false
+                _conversation = false
+                _restore_game_audio()
+                _auto_speak_reply = false
+                _gameplay.set_voice_status("")
                 _gameplay.show_ai_error(message)
                 _refresh_voice_controls()
 
@@ -170,6 +189,8 @@ func _on_request_failed(
         "transcription", "synthesis":
             if _voice_operation == operation:
                 _voice_operation = ""
+                _conversation = false
+                _restore_game_audio()
                 _gameplay.set_voice_status(message)
                 _refresh_voice_controls()
 # ---------- Network match lifecycle ----------
@@ -249,6 +270,8 @@ func _setup_voice() -> void:
     _voice_audio = VoiceAudioService.new()
     add_child(_voice_audio)
 
+    _gameplay.voice_conversation_requested.connect(_toggle_conversation)
+
     _gameplay.voice_record_requested.connect(
         _on_voice_record_requested
     )
@@ -284,6 +307,30 @@ func _setup_voice() -> void:
     _refresh_voice_controls()
 
 
+func _toggle_conversation(language: String) -> void:
+    if _conversation:
+        _cancel_voice()
+        return
+    if _chat_pending or not _voice_operation.is_empty() or _voice_audio.is_recording() or _voice_audio.is_playing():
+        return
+    if not _gameplay.message_input.text.strip_edges().is_empty():
+        _gameplay.set_voice_status("Send or clear your draft first.")
+        return
+    _conversation = true
+    _mute_game_audio()
+    _recording_language = language
+    _schedule_resume()
+
+
+func _resume_conversation() -> void:
+    if not _conversation or not _gameplay.chat_window.visible:
+        return
+    _voice_audio.start_recording(true)
+    if _voice_audio.is_recording():
+        _gameplay.set_voice_status("Listening... Speak, then pause.")
+    _refresh_voice_controls()
+
+
 func _on_voice_record_requested(language: String) -> void:
     if _chat_pending or not _voice_operation.is_empty():
         return
@@ -301,13 +348,15 @@ func _on_voice_record_requested(language: String) -> void:
         )
         return
 
+    _voice_draft = false
     _recording_language = language
 
+    _mute_game_audio()
     _voice_audio.start_recording()
 
     if _voice_audio.is_recording():
         _gameplay.set_voice_status(
-            "Recording... Press Stop when finished."
+            "Listening... Press Stop when finished."
         )
 
     _refresh_voice_controls()
@@ -318,10 +367,12 @@ func _on_recording_completed(audio: PackedByteArray) -> void:
         _cancel_voice()
         return
 
+    if not _conversation:
+        _restore_game_audio()
     _voice_operation = "transcription"
 
     _gameplay.set_voice_status(
-        "Converting speech to text..."
+        "Understanding your voice..."
     )
 
     _refresh_voice_controls()
@@ -344,7 +395,17 @@ func _on_transcription_completed(
     _refresh_voice_controls()
 
     if _gameplay.chat_window.visible:
+        _voice_draft = not text.strip_edges().is_empty()
         _gameplay.display_transcription(text)
+        if _conversation:
+            if _voice_draft and text.length() <= _gameplay.message_input.max_length:
+                _gameplay._send_chat_message(text)
+                return
+            _conversation = false
+            _restore_game_audio()
+            _refresh_voice_controls()
+        if _voice_draft and text.length() <= _gameplay.message_input.max_length:
+            _gameplay.set_voice_status("Review and send. Lumi will reply aloud.")
 
 
 func _on_voice_listen_requested() -> void:
@@ -370,7 +431,7 @@ func _on_voice_listen_requested() -> void:
     _voice_operation = "synthesis"
 
     _gameplay.set_voice_status(
-        "Preparing voice response..."
+        "Preparing speech..."
     )
 
     _refresh_voice_controls()
@@ -400,7 +461,7 @@ func _play_speech(audio: PackedByteArray) -> void:
 
     if _voice_audio.is_playing():
         _gameplay.set_voice_status(
-            "Playing voice response..."
+            "Speaking..."
         )
 
     _refresh_voice_controls()
@@ -409,9 +470,13 @@ func _play_speech(audio: PackedByteArray) -> void:
 func _on_playback_finished() -> void:
     _gameplay.set_voice_status("")
     _refresh_voice_controls()
+    if _conversation:
+        _schedule_resume()
 
 
 func _on_audio_error(message: String) -> void:
+    _conversation = false
+    _restore_game_audio()
     _voice_operation = ""
 
     _gameplay.set_voice_status(message)
@@ -437,9 +502,14 @@ func _refresh_voice_controls() -> void:
         not _latest_ai_reply.is_empty()
     )
 
+    _gameplay.set_conversation_controls(_conversation, recording or processing or playing or _chat_pending)
+
     var input_locked := recording or processing
 
     _gameplay.message_input.editable = not input_locked
+
+    if _gameplay.message_input.text.is_empty() and not _chat_pending:
+        _voice_draft = false
 
     _gameplay.send_button.disabled = (
         input_locked or _chat_pending
@@ -450,7 +520,13 @@ func _refresh_voice_controls() -> void:
     )
 
 
-func _cancel_voice() -> void:
+func _cancel_voice(keep_muted: bool = false) -> void:
+    _resume_generation += 1
+    _conversation = false
+    if not keep_muted:
+        _restore_game_audio()
+    _voice_draft = false
+    _auto_speak_reply = false
     _voice_operation = ""
 
     AIClient.cancel_voice()
@@ -464,4 +540,34 @@ func _cancel_voice() -> void:
 
 
 func _exit_tree() -> void:
+    _restore_game_audio()
     AIClient.cancel_voice()
+
+
+func _mute_game_audio() -> void:
+    for bus_name in ["Music", "SFX"]:
+        var index := AudioServer.get_bus_index(bus_name)
+        if index >= 0 and not _saved_bus_mutes.has(bus_name):
+            _saved_bus_mutes[bus_name] = AudioServer.is_bus_mute(index)
+            AudioServer.set_bus_mute(index, true)
+
+
+func _restore_game_audio() -> void:
+    for bus_name in _saved_bus_mutes:
+        var index := AudioServer.get_bus_index(bus_name)
+        if index >= 0:
+            AudioServer.set_bus_mute(index, bool(_saved_bus_mutes[bus_name]))
+    _saved_bus_mutes.clear()
+
+
+func _schedule_resume() -> void:
+    _resume_generation += 1
+    var generation := _resume_generation
+    _refresh_voice_controls()
+    await get_tree().create_timer(0.4).timeout
+    if generation != _resume_generation or not _conversation:
+        return
+    if not is_instance_valid(_gameplay) or not _gameplay.chat_window.visible:
+        _cancel_voice()
+        return
+    _resume_conversation()

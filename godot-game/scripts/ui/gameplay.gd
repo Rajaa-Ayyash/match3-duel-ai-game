@@ -33,6 +33,7 @@ signal ai_chat_requested
 signal analysis_requested
 signal rematch_requested
 signal chat_message_sent(message: String)
+signal voice_conversation_requested(language: String)
 signal voice_record_requested(language: String)
 signal voice_listen_requested
 signal voice_cancel_requested
@@ -97,6 +98,8 @@ var _voice_language: OptionButton
 var _voice_record_button: Button
 var _voice_listen_button: Button
 var _voice_status: Label
+var _conversation_button: Button
+var _lumi_avatar: Control
 var _match_payload: Dictionary = {}
 
 # Stat tiles on the results screen: [statistics key, title, gem icon (-1 = none)]
@@ -533,7 +536,7 @@ func _on_ai_chat_button_pressed() -> void:
     if chat_window.visible:
         if message_list.get_child_count() == 0:
             _add_chat_bubble(
-                "Hi! I'm your AI assistant. Ask me anything about the rules.",
+                "Hi! I'm Lumi, your magical game companion. Ask me about the rules.",
                 false
             )
 
@@ -601,7 +604,9 @@ func _request_reply(text: String) -> void:
 
 func _set_waiting(waiting: bool) -> void:
     _waiting_for_ai = waiting
-    chat_status.visible = waiting
+    chat_status.hide()
+    if waiting:
+        set_voice_status("Thinking...")
     send_button.disabled = waiting
 
 
@@ -635,6 +640,7 @@ func _add_chat_bubble(text: String, from_player: bool, is_error := false) -> voi
     message_list.add_child(row)
 
     # Auto-scroll to the newest message
+    await get_tree().process_frame
     await get_tree().process_frame
     chat_scroll.scroll_vertical = int(chat_scroll.get_v_scroll_bar().max_value)
 
@@ -813,7 +819,10 @@ func set_local_player_id(player_id: int) -> void:
 
 func _setup_voice_controls() -> void:
     var input_row := message_input.get_parent()
-    var chat_layout := input_row.get_parent()
+    var chat_layout := input_row.get_parent() as VBoxContainer
+    chat_layout.add_theme_constant_override("separation", 6)
+    chat_scroll.custom_minimum_size.y = 180
+    chat_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 
     var voice_row := HBoxContainer.new()
     voice_row.name = "VoiceControls"
@@ -827,10 +836,12 @@ func _setup_voice_controls() -> void:
 
     _voice_language = OptionButton.new()
     _voice_language.name = "VoiceLanguage"
-    _voice_language.add_item("English")
-    _voice_language.add_item("Arabic")
+    _voice_language.add_item("EN")
+    _voice_language.add_item("AR")
     _voice_language.select(0)
-    _voice_language.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _voice_language.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+    _voice_language.custom_minimum_size.x = 72
+    message_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     _voice_language.tooltip_text = "Select recording language"
     _voice_language.add_theme_font_size_override("font_size", 18)
     voice_row.add_child(_voice_language)
@@ -843,7 +854,8 @@ func _setup_voice_controls() -> void:
     _voice_record_button.pressed.connect(
         _on_voice_record_pressed
     )
-    voice_row.add_child(_voice_record_button)
+    input_row.add_child(_voice_record_button)
+    input_row.move_child(_voice_record_button, send_button.get_index())
 
     _voice_listen_button = Button.new()
     _voice_listen_button.name = "ListenButton"
@@ -856,18 +868,64 @@ func _setup_voice_controls() -> void:
     )
     voice_row.add_child(_voice_listen_button)
 
+    _conversation_button = Button.new()
+    _conversation_button.text = "Voice chat"
+    _conversation_button.tooltip_text = "Start continuous voice conversation"
+    _conversation_button.pressed.connect(func():
+        voice_conversation_requested.emit("ar" if _voice_language.selected == 1 else "en")
+    )
+    voice_row.add_child(_conversation_button)
+    voice_row.move_child(_conversation_button, 1)
+    _conversation_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    _conversation_button.text = "Start voice chat"
+    _voice_record_button.icon = _lumi_icon("mic")
+    _voice_record_button.text = ""
+    _voice_listen_button.icon = _lumi_icon("speaker")
+    _voice_listen_button.text = ""
+    send_button.icon = _lumi_icon("send")
+    send_button.text = ""
+    send_button.tooltip_text = "Send message"
+    _conversation_button.icon = _lumi_icon("wave")
+    for button in [_voice_language, _voice_record_button, _voice_listen_button, _conversation_button, send_button]:
+        button.add_theme_font_size_override("font_size", 16)
+        button.custom_minimum_size = Vector2(42, 40)
+        for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+            var style := StyleBoxFlat.new()
+            style.bg_color = Color("432760") if button == _conversation_button else Color("241638")
+            if state == "hover" or state == "pressed":
+                style.bg_color = Color("694294")
+            if state == "disabled":
+                style.bg_color = Color("21182e")
+            style.set_corner_radius_all(18)
+            style.set_border_width_all(1)
+            style.border_color = Color("c8a45f") if button == _conversation_button or state == "focus" else Color("66517e")
+            style.content_margin_left = 10
+            style.content_margin_right = 10
+            style.content_margin_top = 6
+            style.content_margin_bottom = 6
+            button.add_theme_stylebox_override(state, style)
+    _voice_language.custom_minimum_size.x = 72
+    chat_layout.move_child(voice_row, input_row.get_index() + 1)
+
+    var header := $ChatWindow/Center/Panel/VBox/Header as HBoxContainer
+    var title_label := header.get_node("Title") as Label
+    var identity := VBoxContainer.new()
+    identity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    identity.add_theme_constant_override("separation", 2)
+    header.add_child(identity)
+    header.move_child(identity, 0)
+    title_label.reparent(identity, false)
+    title_label.text = "Lumi"
     _voice_status = Label.new()
     _voice_status.name = "VoiceStatus"
-    _voice_status.add_theme_font_size_override("font_size", 16)
-    _voice_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    _voice_status.hide()
-
-    chat_layout.add_child(_voice_status)
-    chat_layout.move_child(
-        _voice_status,
-        voice_row.get_index()
-    )
-
+    _voice_status.add_theme_font_size_override("font_size", 14)
+    _voice_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+    _voice_status.text = "AI Companion · Ready"
+    identity.add_child(_voice_status)
+    _lumi_avatar = preload("res://scripts/ai/lumi_avatar.gd").new()
+    header.add_child(_lumi_avatar)
+    header.move_child(_lumi_avatar, 0)
+    message_input.placeholder_text = "Ask Lumi..."
     message_input.max_length = 500
 
 
@@ -884,9 +942,23 @@ func _on_voice_listen_pressed() -> void:
     voice_listen_requested.emit()
 
 
+func set_conversation_controls(active: bool, busy: bool) -> void:
+    _conversation_button.text = "End voice chat" if active else "Start voice chat"
+    _conversation_button.disabled = busy and not active
+    _voice_record_button.visible = not active
+    _voice_listen_button.visible = not active
+    message_input.get_parent().visible = not active
+    if active:
+        _voice_record_button.disabled = true
+        _voice_listen_button.disabled = true
+        _voice_language.disabled = true
+
+
 func set_voice_status(message: String) -> void:
-    _voice_status.text = message
-    _voice_status.visible = not message.is_empty()
+    if is_instance_valid(_lumi_avatar):
+        _lumi_avatar.set_status(message)
+    _voice_status.text = message if not message.is_empty() else "AI Companion · Ready"
+    _voice_status.tooltip_text = message
 
 
 func set_voice_controls(
@@ -895,13 +967,10 @@ func set_voice_controls(
     playing: bool,
     can_listen: bool
 ) -> void:
-    _voice_record_button.text = (
-        "Stop" if recording else "Record"
-    )
-
-    _voice_listen_button.text = (
-        "Stop" if playing else "Listen"
-    )
+    _voice_record_button.icon = _lumi_icon("stop" if recording else "mic")
+    _voice_record_button.tooltip_text = "Stop recording" if recording else "Record a voice question"
+    _voice_listen_button.icon = _lumi_icon("stop" if playing else "speaker")
+    _voice_listen_button.tooltip_text = "Stop playback" if playing else "Listen to latest reply"
 
     _voice_language.disabled = (
         recording or processing or playing
@@ -934,3 +1003,17 @@ func display_transcription(text: String) -> void:
         set_voice_status(
             "Review your question before sending."
         )
+
+
+func _lumi_icon(kind: String) -> Texture2D:
+    var paths := {
+        "mic": '<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/>',
+        "speaker": '<path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/>',
+        "send": '<path d="m3 3 18 9-18 9 4-9zM7 12h14"/>',
+        "wave": '<path d="M3 10v4M7 6v12M12 2v20M17 6v12M21 10v4"/>',
+        "stop": '<rect x="6" y="6" width="12" height="12" rx="2"/>'
+    }
+    var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e8c77d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + str(paths.get(kind, "")) + '</svg>'
+    var image := Image.new()
+    image.load_svg_from_string(svg)
+    return ImageTexture.create_from_image(image)

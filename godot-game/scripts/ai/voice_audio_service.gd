@@ -8,6 +8,11 @@ signal audio_error(message: String)
 const RECORD_BUS := "AI_Microphone"
 const MAX_RECORDING_SECONDS := 29.0
 
+var _capture: AudioEffectCapture
+var _hands_free := false
+var _heard := 0.0
+var _silence := 0.0
+var _elapsed := 0.0
 var _record_effect: AudioEffectRecord
 var _microphone: AudioStreamPlayer
 var _speaker: AudioStreamPlayer
@@ -49,6 +54,9 @@ func _setup_recording() -> void:
         _record_effect
     )
 
+    _capture = AudioEffectCapture.new()
+    AudioServer.add_bus_effect(bus_index, _capture)
+
     # Prevent microphone feedback.
     AudioServer.set_bus_mute(bus_index, true)
 
@@ -65,7 +73,7 @@ func is_recording() -> bool:
     return _recording
 
 
-func start_recording() -> void:
+func start_recording(hands_free: bool = false) -> void:
     if _recording:
         return
 
@@ -77,11 +85,41 @@ func start_recording() -> void:
 
     stop_playback()
 
+    _hands_free = hands_free
+    _heard = 0.0
+    _silence = 0.0
+    _elapsed = 0.0
+    _capture.clear_buffer()
     _microphone.play()
     _record_effect.set_recording_active(true)
 
     _recording = true
     _record_timer.start()
+
+
+func _process(delta: float) -> void:
+    if not _recording or not _hands_free:
+        return
+    _elapsed += delta
+    var count := _capture.get_frames_available()
+    if count > 0:
+        var frames := _capture.get_buffer(count)
+        var energy := 0.0
+        for frame in frames:
+            energy += (frame.x * frame.x + frame.y * frame.y) * 0.5
+        var rms := sqrt(energy / float(count))
+        var seconds := float(count) / AudioServer.get_mix_rate()
+        if rms > 0.018:
+            _heard += seconds
+            _silence = 0.0
+        else:
+            _silence += seconds
+        if _heard >= 0.25 and _silence >= 1.15:
+            stop_recording()
+            return
+    if _elapsed >= 12.0 and _heard < 0.25:
+        cancel_recording()
+        audio_error.emit("No speech detected. Start voice chat again.")
 
 
 func stop_recording() -> void:
@@ -94,6 +132,9 @@ func stop_recording() -> void:
 
     _recording = false
 
+    if _hands_free and _heard < 0.25:
+        audio_error.emit("No speech detected.")
+        return
     var recording := _record_effect.get_recording()
 
     if recording == null or recording.data.is_empty():
