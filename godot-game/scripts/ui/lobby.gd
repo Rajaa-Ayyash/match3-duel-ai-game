@@ -10,7 +10,7 @@ extends Control
 
 ## Game rules used by the host. Until Role 2 (game logic) is ready this is
 ## Masa's MockMatch demo logic — replace these 3 callables with the real ones.
-const MockMatch = preload("res://scripts/network/MockMatch.gd")
+const RealMatch = preload("res://scripts/network/RealMatch.gd")
 
 const ERROR_COLOR := Color(1, 0.5, 0.5)
 const INFO_COLOR := Color(0.75, 0.7, 0.9)
@@ -54,8 +54,11 @@ func show_status(text: String, color := INFO_COLOR) -> void:
 
 func _on_host_button_pressed() -> void:
 	var error := NetworkManager.configure_game_logic(
-		Callable(MockMatch, "create_state"), Callable(MockMatch, "demo_swap"),
-		Callable(MockMatch, "next_turn"))
+		Callable(RealMatch, "create_state"),
+		Callable(RealMatch, "execute_move"),
+		Callable(RealMatch, "next_turn"),
+		Callable(RealMatch, "special_attack")
+	)
 	if error == OK:
 		error = NetworkManager.host_game()
 	if error != OK:

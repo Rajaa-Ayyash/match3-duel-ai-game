@@ -947,6 +947,21 @@ func _server_handle_move(
 		[get_game_state(), from_cell, to_cell]
 	)
 
+	if state.is_empty():
+		var rejected_state: Dictionary = get_game_state()
+		var player: Dictionary = rejected_state["players"][player_id - 1]
+
+		if player.has("statistics"):
+			player["statistics"]["invalid_moves"] += 1
+			var sync_error: Error = _publish_game_state(rejected_state)
+
+			if sync_error != OK:
+				push_warning("Could not synchronize invalid move statistics")
+
+		_processing_action = false
+		_reject_move(peer_id, "Swap must create a match")
+		return ERR_INVALID_DATA
+
 	var error: Error = _commit_action(state)
 
 	_processing_action = false
