@@ -11,6 +11,14 @@ class KnowledgeAnswerService:
         "magic": "السحر"
     }
 
+    ELEMENT_COLORS = {
+        "fire": ("red", "الحمراء"),
+        "water": ("blue", "الزرقاء"),
+        "nature": ("green", "الخضراء"),
+        "lightning": ("yellow", "الصفراء"),
+        "magic": ("purple", "البنفسجية")
+    }
+
     RESOURCE_NAMES = {
         "health": "الصحة",
         "shield": "الدرع",
@@ -356,6 +364,11 @@ class KnowledgeAnswerService:
         if description is None:
             return self.get_unknown_answer(language)
 
+        colors = self.ELEMENT_COLORS.get(element)
+
+        if colors is None:
+            return self.get_unknown_answer(language)
+
         if language == "ar":
 
             name = self.ELEMENT_NAMES.get(
@@ -363,9 +376,9 @@ class KnowledgeAnswerService:
                 tile["name"]
             )
 
-            return f"قطع {name}: {description}"
+            return f"قطع {name} ({colors[1]}): {description}"
 
-        return f"{tile['name']} tiles: {description}"
+        return f"{tile['name']} tiles ({colors[0]}): {description}"
 
 
 
@@ -420,7 +433,7 @@ class KnowledgeAnswerService:
 
             "mana": (
                 "المانا مورد يستخدم لتنفيذ الهجوم الخاص، "
-                "ويتم اكتسابها بمطابقة قطع السحر."
+                "ويتم اكتسابها بمطابقة قطع السحر (البنفسجية)."
             )
         }
 
@@ -437,7 +450,7 @@ class KnowledgeAnswerService:
 
             "mana": (
                 "Mana is used to perform special attacks "
-                "and is gained by matching Magic tiles."
+                "and is gained by matching Magic tiles (purple)."
             )
         }
 

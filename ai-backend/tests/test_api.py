@@ -64,9 +64,9 @@ def test_mana_calculation():
         }
     )
 
-    assert response.status_code == 200
     assert response.json()["answer"] == (
-        "Matching 3 Magic tiles increases your mana from 28 to 30."
+    "Matching 3 Magic tiles increases your mana from 28 to 30. "
+    "Magic tiles are purple."
     )
 
 

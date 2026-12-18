@@ -53,6 +53,16 @@ class CalculationRouter:
         "magic": "السحر"
     }
 
+    ELEMENT_COLORS = {
+        "fire": "red", "water": "blue", "nature": "green",
+        "lightning": "yellow", "magic": "purple"
+    }
+
+    ARABIC_COLORS = {
+        "fire": "الحمراء", "water": "الزرقاء", "nature": "الخضراء",
+        "lightning": "الصفراء", "magic": "البنفسجية"
+    }
+
     def normalize(
         self,
         question: str
@@ -163,7 +173,7 @@ class CalculationRouter:
 
             answer = (
                 f"مطابقة {tiles} قطع من "
-                f"{self.ARABIC_ELEMENTS[element]} "
+                f"{self.ARABIC_ELEMENTS[element]} ({self.ARABIC_COLORS[element]}) "
                 f"تمنحك {potential_gain} نقاط قبل "
                 "تطبيق الحد الأعلى. "
                 f"تصبح قيمة "
@@ -182,7 +192,8 @@ class CalculationRouter:
         return (
             f"Matching {tiles} {element.title()} tiles "
             f"increases your {resource} from "
-            f"{current} to {result}."
+            f"{current} to {result}. "
+            f"{element.title()} tiles are {self.ELEMENT_COLORS[element]}."
         )
 
     # ==================================================
@@ -219,13 +230,13 @@ class CalculationRouter:
                 return (
                     f"تسبب {damage} نقطة ضرر عادي "
                     "للخصم. يمتص الدرع الضرر أولاً، "
-                    "ثم ينتقل الضرر المتبقي إلى الصحة."
+                    "ثم ينتقل الضرر المتبقي إلى الصحة. قطع النار حمراء."
                 )
 
             return (
                 f"You deal {damage} normal damage "
                 "to your opponent. "
-                "Their shield absorbs damage first."
+                "Their shield absorbs damage first. Fire tiles are red."
             )
 
         if element != "lightning":
@@ -245,12 +256,12 @@ class CalculationRouter:
 
             return (
                 f"تسبب {damage} نقطة ضرر مباشر "
-                "للخصم، يتجاوز الدرع ويؤثر على الصحة."
+                "للخصم، يتجاوز الدرع ويؤثر على الصحة. قطع البرق صفراء."
             )
 
         return (
             f"You deal {damage} direct damage "
-            "to your opponent, bypassing their shield."
+            "to your opponent, bypassing their shield. Lightning tiles are yellow."
         )
 
     # ==================================================
@@ -301,7 +312,7 @@ class CalculationRouter:
                 f"{result['absorbed_damage']} نقطة، "
                 f"ويخسر الخصم ما يصل إلى "
                 f"{result['health_damage']} نقاط صحة، "
-                "حسب قيمة صحته الحالية."
+                "حسب قيمة صحته الحالية. قطع النار حمراء."
             )
 
         return (
@@ -311,7 +322,7 @@ class CalculationRouter:
             f"{result['absorbed_damage']}. "
             f"Up to {result['health_damage']} "
             "health is lost, depending on "
-            "the opponent's current health."
+            "the opponent's current health. Fire tiles are red."
         )
 
     # ==================================================
@@ -651,7 +662,7 @@ class CalculationRouter:
 
                 return (
                     f"مطابقة {tiles} قطع من "
-                    f"{self.ARABIC_ELEMENTS[element]} "
+                    f"{self.ARABIC_ELEMENTS[element]} ({self.ARABIC_COLORS[element]}) "
                     f"تمنحك {gain} نقاط من "
                     f"{self.ARABIC_RESOURCES[resource]} "
                     f"قبل تطبيق الحد الأقصى "
@@ -662,7 +673,8 @@ class CalculationRouter:
                 f"Matching {tiles} {element.title()} "
                 f"tiles grants {gain} {resource}, "
                 f"subject to the maximum of "
-                f"{limits[resource]}."
+                f"{limits[resource]}. "
+                f"{element.title()} tiles are {self.ELEMENT_COLORS[element]}."
             )
 
         # Damage without opponent state.
@@ -733,7 +745,8 @@ class CalculationRouter:
                     f"يصبح درع الخصم "
                     f"{result['remaining_shield']} "
                     f"وتصبح صحته "
-                    f"{result['remaining_health']}."
+                    f"{result['remaining_health']}. "
+                    "قطع النار حمراء."
                 )
 
             return (
@@ -744,7 +757,7 @@ class CalculationRouter:
                 f"Remaining shield: "
                 f"{result['remaining_shield']}. "
                 f"Remaining health: "
-                f"{result['remaining_health']}."
+                f"{result['remaining_health']}. Fire tiles are red."
             )
 
         # Lightning: bypass shield.
@@ -771,7 +784,7 @@ class CalculationRouter:
                     f"{result['total_damage']} نقطة. "
                     f"تصبح صحة الخصم "
                     f"{result['remaining_health']}، "
-                    "ويبقى درعه دون تغيير."
+                    "ويبقى درعه دون تغيير. قطع البرق صفراء."
                 )
 
             return (
@@ -779,7 +792,7 @@ class CalculationRouter:
                 f"{result['total_damage']}. "
                 f"Remaining health: "
                 f"{result['remaining_health']}. "
-                "The opponent's shield is unchanged."
+                "The opponent's shield is unchanged. Lightning tiles are yellow."
             )
 
         return None
