@@ -239,12 +239,25 @@ Automated regression results do not establish universal natural-language accurac
 
 ## Development Team
 
-| Member | Role |
-|---|---|
-| Raghad Sa'd Aldeen | UI/UX Designer |
-| Raghad Zagha | GDScript Developer |
-| Masa Atallah | Multiplayer Engineer |
-| Rajaa Ayyash | AI Integration Engineer |
+| Member | Role | Contributions |
+|---|---|---|
+| Raghad Sa'd Aldeen | UI/UX Designer | Game interface, visual design, gameplay screens, level selection, animations and audio. |
+| Raghad Zagha | GDScript Developer | Core gameplay logic, board mechanics, combat system, turn management and game statistics. |
+| Masa Atallah | Multiplayer Engineer | Network architecture, host/join functionality, RPC communication, game state synchronization and multiplayer session management. |
+| **Rajaa Ayyash** | **AI & System Integration Engineer** | Local AI architecture, backend development, bilingual chatbot, voice interaction, performance analysis, Godot integration, cross-component integration, repository management, testing and technical documentation. |
+
+### System Integration & Technical Coordination
+
+In addition to designing and developing the AI subsystem, **Rajaa Ayyash led the overall system integration**, combining the user interface, core gameplay, multiplayer networking and AI services into a unified, functional game.
+
+Her additional responsibilities included:
+
+- Integrating team-developed components and resolving merge conflicts.
+- Connecting multiplayer networking to the actual gameplay and combat mechanics.
+- Integrating AI functionality and performance analysis into both single-player and multiplayer modes.
+- Managing the GitHub repository, branch structure and integrated releases.
+- Conducting end-to-end integration testing and troubleshooting.
+- Preparing comprehensive technical documentation, architecture diagrams, API specifications, setup guides and evaluation reports.
 
 ## Development Workflow
 
