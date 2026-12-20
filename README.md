@@ -244,7 +244,7 @@ Automated regression results do not establish universal natural-language accurac
 | Raghad Sa'd Aldeen | UI/UX Designer | Game interface, visual design, gameplay screens, level selection, animations and audio. |
 | Raghad Zagha | GDScript Developer | Core gameplay logic, board mechanics, combat system, turn management and game statistics. |
 | Masa Atallah | Multiplayer Engineer | Network architecture, host/join functionality, RPC communication, game state synchronization and multiplayer session management. |
-| **Rajaa Ayyash** | **AI & System Integration Engineer** | Local AI architecture, backend development, bilingual chatbot, voice interaction, performance analysis, Godot integration, cross-component integration, repository management, testing and technical documentation. |
+| **Rajaa Ayyash** | **AI & System Integration Engineer** | Local AI architecture, backend development, bilingual chatbot, voice interaction, performance analysis, Godot integration, cross-component integration and testing. |
 
 ### System Integration & Technical Coordination 
 
