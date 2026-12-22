@@ -53,7 +53,7 @@ GAME_NAME="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$GAME_PLIST
 GAME_BIN="$GAME/Contents/MacOS/$GAME_NAME"
 test -f "$GAME_BIN"
 chmod u+x "$GAME_BIN"
-lipo -verify_arch "$ARCH" "$GAME_BIN"
+lipo "$GAME_BIN" -verify_arch "$ARCH"
 if ! /usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' "$GAME_PLIST" >/dev/null 2>&1; then
     /usr/libexec/PlistBuddy \
         -c 'Add :NSMicrophoneUsageDescription string Lumi voice chat uses your microphone.' "$GAME_PLIST"
@@ -89,7 +89,7 @@ BACKEND_PY="$BUILD/venvs/backend/bin/python"
     build_spec "$BACKEND_PY" "$ROOT/packaging/windows/Backend.spec" Backend
 )
 test -x "$DIST/Backend/Backend"
-lipo -verify_arch "$ARCH" "$DIST/Backend/Backend"
+lipo "$DIST/Backend/Backend" -verify_arch "$ARCH"
 
 echo "=== 3/7: Native Piper worker ==="
 make_venv "$BUILD/venvs/piper"
@@ -99,7 +99,7 @@ PIPER_PY="$BUILD/venvs/piper/bin/python"
 "$PIPER_PY" -c "from piper_tts import PiperVoice, SynthesisConfig; import onnxruntime; print('Piper imports OK')"
 build_spec "$PIPER_PY" "$HERE/PiperWorker.spec" PiperWorker
 test -x "$DIST/PiperWorker/PiperWorker"
-lipo -verify_arch "$ARCH" "$DIST/PiperWorker/PiperWorker"
+lipo "$DIST/PiperWorker/PiperWorker" -verify_arch "$ARCH"
 
 echo "=== 4/7: Build a portable CPU Whisper CLI ==="
 WHISPER_SOURCE="$BUILD/whisper-src"
@@ -125,7 +125,7 @@ cmake -S "$WHISPER_SOURCE" -B "$WHISPER_BUILD" \
 cmake --build "$WHISPER_BUILD" --config Release --target whisper-cli --parallel 3
 WHISPER="$WHISPER_BUILD/bin/whisper-cli"
 test -x "$WHISPER"
-lipo -verify_arch "$ARCH" "$WHISPER"
+lipo "$WHISPER" -verify_arch "$ARCH"
 # Only system dynamic libraries may remain because the launcher copies the
 # executable into the player's Application Support folder.
 otool -L "$WHISPER"
@@ -145,7 +145,7 @@ GUI_PY="$BUILD/venvs/gui/bin/python"
 build_spec "$GUI_PY" "$HERE/Match3DuelLauncher.spec" Launcher
 APP="$DIST/Match3DuelLauncher.app"
 test -x "$APP/Contents/MacOS/Match3DuelLauncher"
-lipo -verify_arch "$ARCH" "$APP/Contents/MacOS/Match3DuelLauncher"
+lipo "$APP/Contents/MacOS/Match3DuelLauncher" -verify_arch "$ARCH"
 
 echo "=== 6/7: Assemble the full self-contained app ==="
 # config.py resolves this exact directory when launched inside Contents/MacOS.
