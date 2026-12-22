@@ -1,3 +1,4 @@
+
 import asyncio
 import os
 import re
@@ -15,6 +16,48 @@ class TextToSpeechService:
             return "ar"
 
         return "en"
+
+    def get_worker_command(self):
+
+        packaged_worker = os.getenv(
+            "PIPER_WORKER_EXECUTABLE",
+            ""
+        ).strip()
+
+        if packaged_worker:
+
+            if not Path(packaged_worker).is_file():
+                raise RuntimeError(
+                    "Packaged Piper worker is unavailable."
+                )
+
+            return [packaged_worker]
+
+        python_executable = os.getenv(
+            "PIPER_PYTHON_EXECUTABLE",
+            ""
+        )
+
+        if not Path(python_executable).is_file():
+            raise RuntimeError(
+                "Piper Python environment is unavailable."
+            )
+
+        worker_path = (
+            Path(__file__).resolve().parent
+            / "piper_worker.py"
+        )
+
+        if not worker_path.is_file():
+            raise RuntimeError(
+                "Piper worker is unavailable."
+            )
+
+        return [
+            python_executable,
+            "-X", "utf8",
+            str(worker_path),
+        ]
 
     def synthesize(
         self,
@@ -40,11 +83,6 @@ class TextToSpeechService:
         if language not in ("en", "ar"):
             raise ValueError("Unsupported speech language.")
 
-        python_executable = os.getenv(
-            "PIPER_PYTHON_EXECUTABLE",
-            ""
-        )
-
         model_variable = (
             "PIPER_AR_MODEL_PATH"
             if language == "ar"
@@ -55,11 +93,6 @@ class TextToSpeechService:
             model_variable,
             ""
         )
-
-        if not Path(python_executable).is_file():
-            raise RuntimeError(
-                "Piper Python environment is unavailable."
-            )
 
         if not Path(model_path).is_file():
             raise RuntimeError(
@@ -73,15 +106,7 @@ class TextToSpeechService:
                 "Piper voice configuration is unavailable."
             )
 
-        worker_path = (
-            Path(__file__).resolve().parent
-            / "piper_worker.py"
-        )
-
-        if not worker_path.is_file():
-            raise RuntimeError(
-                "Piper worker is unavailable."
-            )
+        worker_command = self.get_worker_command()
 
         timeout = float(
             os.getenv("PIPER_TIMEOUT", "30")
@@ -102,12 +127,10 @@ class TextToSpeechService:
             )
 
             command = [
-                python_executable,
-                "-X", "utf8",
-                str(worker_path),
+                *worker_command,
                 "--model", model_path,
                 "--input", str(input_path),
-                "--output", str(output_path)
+                "--output", str(output_path),
             ]
 
             try:
