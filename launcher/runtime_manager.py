@@ -153,6 +153,20 @@ def ensure_ollama_runtime(progress=print):
 
         return get_ollama_executable()
 
+    if IS_MACOS:
+
+        from launcher.macos_runtime import prepare_macos_ollama
+
+        executable = prepare_macos_ollama(progress)
+
+        if not is_ollama_runtime_ready():
+            raise RuntimeError(
+                "macOS Ollama verification failed."
+            )
+
+        progress("Ollama runtime is ready.")
+        return executable
+
     require_windows_x64("Ollama")
 
     RUNTIME_DIR.mkdir(
@@ -278,6 +292,20 @@ def ensure_whisper_runtime(progress=print):
         progress("Whisper runtime is already available.")
 
         return get_whisper_executable()
+
+    if IS_MACOS:
+
+        from launcher.macos_runtime import prepare_macos_whisper
+
+        executable = prepare_macos_whisper(progress)
+
+        if not is_whisper_runtime_ready():
+            raise RuntimeError(
+                "macOS Whisper verification failed."
+            )
+
+        progress("Whisper runtime is ready.")
+        return executable
 
     require_windows_x64("Whisper")
 

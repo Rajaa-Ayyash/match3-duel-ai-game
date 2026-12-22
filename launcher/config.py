@@ -11,7 +11,20 @@ IS_MACOS = platform.system() == "Darwin"
 IS_PACKAGED = getattr(sys, "frozen", False)
 
 if IS_PACKAGED:
-    ROOT_DIR = Path(sys.executable).resolve().parent
+    executable_dir = Path(sys.executable).resolve().parent
+
+    if (
+        IS_MACOS
+        and executable_dir.name == "MacOS"
+        and executable_dir.parent.name == "Contents"
+    ):
+        ROOT_DIR = (
+            executable_dir.parent
+            / "Resources"
+            / "match3"
+        )
+    else:
+        ROOT_DIR = executable_dir
 else:
     ROOT_DIR = Path(__file__).resolve().parents[1]
 
