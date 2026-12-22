@@ -37,7 +37,32 @@ def verify_package():
     return 0
 
 
+def verify_download_tls():
+    from tempfile import TemporaryDirectory
+    from launcher.downloader import download_file
+
+    with TemporaryDirectory() as directory:
+        target = Path(directory) / "voice.json"
+
+        download_file(
+            "https://huggingface.co/rhasspy/piper-voices/"
+            "resolve/main/en/en_US/lessac/medium/"
+            "en_US-lessac-medium.onnx.json",
+            target
+        )
+
+        data = json.loads(target.read_text(encoding="utf-8"))
+
+        if not isinstance(data, dict) or "audio" not in data:
+            raise RuntimeError("Invalid voice model configuration.")
+
+    return 0
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--verify-download-tls"]:
+        raise SystemExit(verify_download_tls())
+
     if sys.argv[1:] == ["--verify-package"]:
         raise SystemExit(verify_package())
 

@@ -141,7 +141,7 @@ echo "=== 5/7: Build the original animated launcher as a macOS app ==="
 make_venv "$BUILD/venvs/gui"
 GUI_PY="$BUILD/venvs/gui/bin/python"
 "$GUI_PY" -m pip install --disable-pip-version-check \
-    "PySide6==$QT_VERSION" "pyinstaller==$PYINSTALLER_VERSION"
+    "PySide6==$QT_VERSION" "pyinstaller==$PYINSTALLER_VERSION" "certifi"
 build_spec "$GUI_PY" "$HERE/Match3DuelLauncher.spec" Launcher
 APP="$DIST/Match3DuelLauncher.app"
 test -x "$APP/Contents/MacOS/Match3DuelLauncher"
@@ -172,7 +172,7 @@ echo "=== 7/7: Native smoke tests and release ZIP ==="
 "$PYTHON" "$HERE/smoke_macos.py" "$APP"
 # Optional clean-cache AI/model integration (expensive; opt in via CI).
 if [[ "${MATCH3_FULL_AI_SMOKE:-false}" == "true" ]]; then
-    "$PYTHON" "$HERE/smoke_macos.py" "$APP" --full-ai
+    "$GUI_PY" "$HERE/smoke_macos.py" "$APP" --full-ai
 fi
 RELEASE_DIR="$DIST/release"
 mkdir -p "$RELEASE_DIR"
@@ -188,6 +188,7 @@ ditto -x -k "$ZIP" "$VERIFY_DIR"
 VERIFY_APP="$VERIFY_DIR/Match3DuelLauncher.app"
 codesign --verify --deep --strict "$VERIFY_APP"
 "$VERIFY_APP/Contents/MacOS/Match3DuelLauncher" --verify-package
+"$VERIFY_APP/Contents/MacOS/Match3DuelLauncher" --verify-download-tls
 rm -rf "$VERIFY_DIR"
 trap - EXIT
 (

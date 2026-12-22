@@ -10,6 +10,7 @@ on:
   push:
     branches:
       - feature/automatic-launcher
+      - main
     paths:
       - '.github/workflows/build-macos.yml'
       - 'packaging/macos/**'

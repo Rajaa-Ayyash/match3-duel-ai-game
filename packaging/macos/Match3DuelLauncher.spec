@@ -3,6 +3,7 @@
 import os
 import platform
 from pathlib import Path
+from PyInstaller.utils.hooks import collect_data_files
 
 ROOT = Path(SPECPATH).resolve().parents[1]
 arch = platform.machine()
@@ -12,7 +13,7 @@ a = Analysis(
     [str(ROOT / "packaging" / "macos" / "launcher_entry.py")],
     pathex=[str(ROOT)],
     binaries=[],
-    datas=[(str(ROOT / "launcher" / "ui"), "launcher/ui")],
+    datas=[(str(ROOT / "launcher" / "ui"), "launcher/ui")] + collect_data_files("certifi"),
     hiddenimports=[], hookspath=[], hooksconfig={}, runtime_hooks=[],
     excludes=[], noarchive=False, optimize=0,
 )

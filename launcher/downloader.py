@@ -1,5 +1,7 @@
 import hashlib
 import os
+import ssl
+import certifi
 from pathlib import Path
 from urllib.request import Request, urlopen
 
@@ -55,7 +57,10 @@ def download_file(
     progress(f"Downloading {destination.name}...")
 
     try:
-        with urlopen(request, timeout=60) as response:
+        context = ssl.create_default_context()
+        context.load_verify_locations(cafile=certifi.where())
+
+        with urlopen(request, timeout=60, context=context) as response:
 
             total = int(
                 response.headers.get("Content-Length") or 0

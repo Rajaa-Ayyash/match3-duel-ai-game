@@ -1,6 +1,7 @@
-﻿# -*- mode: python ; coding: utf-8 -*-
+# -*- mode: python ; coding: utf-8 -*-
 
 from pathlib import Path
+from PyInstaller.utils.hooks import collect_data_files
 
 ROOT = Path(SPECPATH).resolve().parents[1]
 
@@ -10,7 +11,7 @@ a = Analysis(
     binaries=[],
     datas=[
         (str(ROOT / "launcher" / "ui"), "launcher/ui"),
-    ],
+    ] + collect_data_files("certifi"),
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},
