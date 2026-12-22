@@ -11,10 +11,40 @@ A turn-based elemental puzzle combat game featuring single-player progression, n
 ![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi&logoColor=white)
 ![AI](https://img.shields.io/badge/AI-Local_Inference-7952B3)
 ![Tests](https://img.shields.io/badge/Backend_tests-1562_passed-brightgreen)
+![Windows](https://img.shields.io/badge/Windows-x64-0078D4?logo=windows&logoColor=white)
+![macOS](https://img.shields.io/badge/macOS-ARM64%20%7C%20Intel-333333?logo=apple&logoColor=white)
+
+**[Official Game Website](https://rajaa-ayyash.github.io/match3-duel-ai-game/) · [Desktop Downloads](https://github.com/Rajaa-Ayyash/match3-duel-ai-game/releases/tag/v1.0.0-rc.1) · [Release Notes](https://github.com/Rajaa-Ayyash/match3-duel-ai-game/releases)**
 
 <img src="docs/images/main-menu.png" alt="Match-3 Duel main menu" width="900">
 
 </div>
+
+## Download and Play
+
+The desktop edition bundles the Godot game, animated launcher, local AI backend and supporting runtime components. The launcher retrieves missing AI dependencies and models during preparation; players do not need to install Python or configure a development environment manually.
+
+### Desktop Downloads
+
+| Platform | Architecture | Download |
+|---|---|---|
+| Windows 10 / 11 | x64 | [Download for Windows](https://github.com/Rajaa-Ayyash/match3-duel-ai-game/releases/download/v1.0.0-rc.1/Match3Duel-Windows-x64.zip) |
+| macOS 14 or newer | Apple Silicon (ARM64) | [Download for macOS — Apple Silicon](https://github.com/Rajaa-Ayyash/match3-duel-ai-game/releases/download/v1.0.0-rc.1/Match3Duel-macOS-arm64.zip) |
+| macOS 14 or newer | Intel (x86_64) | [Download for macOS — Intel](https://github.com/Rajaa-Ayyash/match3-duel-ai-game/releases/download/v1.0.0-rc.1/Match3Duel-macOS-x86_64.zip) |
+
+Current desktop release: [v1.0.0-rc.1](https://github.com/Rajaa-Ayyash/match3-duel-ai-game/releases/tag/v1.0.0-rc.1), a release candidate available for testing.
+
+1. Download the ZIP archive for your operating system and architecture.
+2. Extract the complete archive on the intended operating system; do not run the launcher directly from the ZIP.
+3. Open `Match3DuelLauncher.exe` on Windows or `Match3DuelLauncher.app` on macOS.
+4. Click **Prepare game** and wait until the launcher completes preparation.
+5. Click **Play Match-3 Duel**.
+
+**First-time setup:** Internet access and several GB of free disk space are required to retrieve any missing AI models and runtimes. Previously downloaded files are reused when available. Once local setup is complete, AI inference does not require an external AI API.
+
+The macOS builds are ad-hoc-signed academic distributions, not notarized applications. If macOS displays a security warning, consult the [macOS packaging guide](packaging/macos/README.md) and retain the operating system's security protections.
+
+Visit the [official game website](https://rajaa-ayyash.github.io/match3-duel-ai-game/) for gameplay demonstrations, AI features, team information and platform-specific downloads.
 
 ## Overview
 
@@ -31,6 +61,9 @@ The game integrates **Lumi**, a bilingual AI companion that explains mechanics, 
 - Deterministic calculations for supported combat and resource questions.
 - Post-match performance analysis grounded in recorded gameplay statistics.
 - Fantasy-inspired interface with elemental visuals, animations and audio.
+- Animated desktop launcher with automated AI preparation, progress indicators, health checks and lifecycle management.
+- Platform-specific desktop distributions for Windows and macOS (Apple Silicon and Intel).
+- Cinematic, responsive project website with interactive sections, gameplay demos and direct download links.
 
 ## Gameplay
 
@@ -110,7 +143,7 @@ flowchart LR
 
 <img src="docs/images/lumi-voice.png" alt="Lumi speaking during a continuous voice conversation" width="900">
 
-Voice requires separately installed local speech models. Arabic transcription and synthesized speech quality may vary.
+Voice uses local speech models. The desktop launcher provisions missing speech dependencies and model files automatically; source-based development requires the setup described in the [setup guide](docs/setup-guide.md). Arabic transcription and synthesized speech quality may vary.
 
 ### AI Performance Analysis
 
@@ -125,11 +158,42 @@ After a completed match, recorded statistics are submitted to the analysis backe
 
 See the [AI architecture](docs/ai-architecture.md) and [AI evaluation](docs/ai-evaluation.md) for implementation details and evaluation evidence.
 
+## Automatic Desktop Launcher
+
+The standalone launcher provides a shared animated interface for Windows and macOS. It coordinates the existing game and AI components rather than replacing their gameplay or inference logic.
+
+### Preparation and Service Lifecycle
+
+| Step | Responsibility |
+|---|---|
+| 1. Validate game and voice runtime | Locate the packaged Godot game and Piper worker |
+| 2. Prepare Ollama | Locate or provision the local inference runtime |
+| 3. Prepare Lumi | Obtain the base model and create or verify the custom assistant model |
+| 4. Prepare speech recognition | Locate or provision whisper.cpp |
+| 5. Prepare voice models | Retrieve missing Whisper and Piper model files |
+| 6. Start the backend | Launch the packaged FastAPI service and wait for readiness |
+| 7. Warm up AI | Prepare the local model for inference |
+| 8. Verify services | Confirm readiness before enabling the Play button |
+
+The launcher displays progress and errors, exposes application logs, reuses existing downloads and manages the lifetime of its own subprocesses. Closing the game triggers cleanup of launcher-managed services without intentionally terminating services that were already running independently.
+
+### Desktop Packaging and CI/CD
+
+- Windows x64: PyInstaller packages the Qt desktop launcher, AI backend and Piper worker alongside the Godot export.
+- macOS: native builds use GitHub-hosted macOS runners for ARM64 and x86_64. The workflow validates the existing Godot export, packages the native runtime components and checks the resulting application bundle.
+- Distribution: ZIP archives are published as [GitHub Release assets](https://github.com/Rajaa-Ayyash/match3-duel-ai-game/releases/tag/v1.0.0-rc.1); the landing page links directly to these assets.
+- Website: GitHub Pages hosts the static landing page independently of the local game and AI services.
+
+See the [launcher development guide](README-LAUNCHER.md), [macOS packaging guide](packaging/macos/README.md) and [macOS build workflow](.github/workflows/build-macos.yml).
+
 ## System Architecture
 
 ```mermaid
 flowchart LR
-    UI[Godot UI] --> Solo[SoloMatch]
+    Launcher[Desktop Launcher] -->|Launch and monitor| UI[Godot UI]
+    Launcher -->|Provision and manage| LLM
+    Launcher -->|Start and verify| API
+    UI --> Solo[SoloMatch]
     UI --> Net[NetworkManager]
     Net --> Real[RealMatch]
     Solo --> Rules[MatchRules]
@@ -142,7 +206,7 @@ flowchart LR
     API --> Logic[Knowledge, calculations, analysis]
 ```
 
-Gameplay rules and network synchronization are separate from the AI services. Lumi communicates asynchronously with the local backend through HTTP. The backend handles knowledge retrieval, supported calculations, response validation, speech processing and post-match analysis.
+Gameplay rules and network synchronization are separate from the AI services. Lumi communicates asynchronously with the local backend through HTTP. The backend handles knowledge retrieval, supported calculations, response validation, speech processing and post-match analysis. The desktop launcher orchestrates dependency preparation, service readiness and the application lifecycle; the game retains its existing local HTTP integration.
 
 ## Technology Stack
 
@@ -155,16 +219,23 @@ Gameplay rules and network synchronization are separate from the AI services. Lu
 | Piper | Local text-to-speech |
 | JSON / Pydantic | Game knowledge, structured data and validation |
 | pytest | Backend regression testing |
+| PySide6 / Qt WebEngine | Animated desktop launcher and native application window |
+| PyInstaller | Packaging Python applications and runtime workers |
+| HTML / CSS / JavaScript | Launcher interface and interactive game landing page |
 | Git / GitHub | Version control and team collaboration |
+| GitHub Actions | Native macOS builds and automated package validation |
+| GitHub Releases / Pages | Desktop distribution and static website hosting |
 
-## Getting Started
+## Getting Started — Development
+
+The following instructions are for contributors running the project from source. Players should use the [desktop downloads](#download-and-play) above.
 
 ### Prerequisites
 
-- Godot 4.x and Python 3.12.
-- Git and access to this private repository.
-- Ollama and the required local language model.
-- Optional whisper.cpp and Piper installations for voice interaction.
+- Godot 4.x, Python 3.12 and Git.
+- Ollama and the required local language model for source-based AI development.
+- whisper.cpp, Piper and their model files if developing or testing voice interaction.
+- PySide6 for developing the animated launcher (see `launcher/requirements-gui.txt`).
 
 ### 1. Clone the repository
 
@@ -193,10 +264,19 @@ Import `godot-game/project.godot` into Godot, open the project and press **F5**.
 
 ```text
 match3-duel-ai-game/
-├── godot-game/          # Game project, scenes, scripts and tests
-├── ai-backend/          # AI API, knowledge, prompts, services and tests
-├── docs/                # Technical documentation
-│   └── images/          # Gameplay and feature screenshots
+├── godot-game/              # Godot game, scenes, scripts and tests
+├── ai-backend/              # AI API, knowledge, prompts and services
+├── launcher/                # Preparation, service orchestration and GUI
+│   └── ui/                  # Animated launcher interface and assets
+├── packaging/
+│   ├── windows/             # Windows PyInstaller specifications and build scripts
+│   └── macos/               # Native macOS build scripts and smoke tests
+├── landing/                 # Official website, assets and demonstrations
+├── .github/
+│   └── workflows/           # Automated macOS build workflow
+├── docs/
+│   └── images/              # Technical documentation and screenshots
+├── README-LAUNCHER.md
 └── README.md
 ```
 
@@ -209,8 +289,16 @@ match3-duel-ai-game/
 | Multiplayer | Completed two-client localhost match |
 | Rematch | Manually exercised |
 | Voice interaction | Manually exercised |
+| Windows launcher integration | Preparation, backend readiness, game launch and managed service cleanup verified on the development machine |
+| Windows distribution | Native executable built and archive structure verified |
+| macOS ARM64 | Native GitHub Actions build and automated package checks passed |
+| macOS x86_64 | Native GitHub Actions build and automated package checks passed |
+| Desktop release assets | All three ZIP archives published in the release candidate |
+| Landing page | Published through GitHub Pages; platform-specific release links verified |
 
-Latest recorded backend test run: **December 18, 2026**.
+Recorded backend regression run: **December 18, 2026**. Desktop build and launcher integration checks: **December 22, 2026**.
+
+The Windows checks used the development machine and existing local models; they do not establish fresh-machine compatibility. The successful macOS jobs performed automated package, native runtime and backend smoke checks, not full GUI, microphone or gameplay acceptance tests.
 
 Run the backend regression suite from the repository root after setup:
 
@@ -236,6 +324,11 @@ Automated regression results do not establish universal natural-language accurac
 | [Testing](docs/testing.md) | Regression and manual checks |
 | [Setup](docs/setup-guide.md) | Installation and troubleshooting |
 | [Backend README](ai-backend/README.md) | Backend commands |
+| [Desktop launcher](README-LAUNCHER.md) | Launcher interface and development setup |
+| [macOS packaging](packaging/macos/README.md) | Native build configuration and acceptance checks |
+| [macOS CI workflow](.github/workflows/build-macos.yml) | Automated architecture-specific builds |
+| [Official website](https://rajaa-ayyash.github.io/match3-duel-ai-game/) | Game demonstrations and download links |
+| [Desktop release](https://github.com/Rajaa-Ayyash/match3-duel-ai-game/releases/tag/v1.0.0-rc.1) | Packaged desktop archives |
 
 ## Development Team
 
@@ -244,11 +337,11 @@ Automated regression results do not establish universal natural-language accurac
 | Raghad Sa'd Aldeen | UI/UX Designer | Game interface, visual design, gameplay screens, level selection, animations and audio. |
 | Raghad Zagha | GDScript Developer | Core gameplay logic, board mechanics, combat system, turn management and game statistics. |
 | Masa Atallah | Multiplayer Engineer | Network architecture, host/join functionality, RPC communication, game state synchronization and multiplayer session management. |
-| **Rajaa Ayyash** | **AI & System Integration Engineer** | Local AI architecture, backend development, bilingual chatbot, voice interaction, performance analysis, Godot integration, cross-component integration and testing. |
+| **Rajaa Ayyash** | **AI & System Integration Engineer** | Local AI architecture and backend development; bilingual text and voice interaction; performance analysis; Godot and cross-component integration; **automatic desktop launcher, AI runtime provisioning, Windows/macOS packaging, CI/CD, official landing page, release management and deployment**. |
 
 ### System Integration & Technical Coordination
 
-Additional responsibilities included:
+Additional responsibilities led by Rajaa Ayyash included:
 
 - Integrating team-developed components and resolving merge conflicts.
 - Connecting multiplayer networking to the actual gameplay and combat mechanics.
@@ -256,17 +349,26 @@ Additional responsibilities included:
 - Managing the GitHub repository, branch structure and integrated releases.
 - Conducting end-to-end integration testing and troubleshooting.
 - Preparing comprehensive technical documentation, architecture diagrams, API specifications, setup guides and evaluation reports.
+- **Designing and implementing the animated desktop launcher**, including interprocess coordination, service health checks, progress feedback, logging and automatic cleanup.
+- **Automating AI dependency and model provisioning** for Ollama, Qwen, whisper.cpp and Piper.
+- **Packaging and distributing the desktop game** on Windows x64 and native macOS ARM64/x86_64.
+- **Implementing automated macOS build and validation workflows** through GitHub Actions.
+- **Designing and developing the official animated, responsive game landing page**, integrating gameplay and AI demonstrations and platform-specific downloads.
+- **Managing GitHub Releases and deploying the official game website** through GitHub Pages.
 
 ## Development Workflow
 
-`develop` is the integration branch; `main` is reserved for reviewed releases. Feature branches correspond to UI, game logic, multiplayer and AI integration. Keep `.env`, downloaded models and local environments outside version control.
+`develop` is the integration branch; `main` is reserved for reviewed releases. Feature branches correspond to UI, game logic, multiplayer, AI integration and the automatic launcher. The `gh-pages` branch publishes the contents of `landing/` through GitHub Pages. Desktop ZIPs are distributed via GitHub Releases rather than committed as large binary files. Keep `.env`, downloaded models, local environments and generated build outputs outside version control.
 
 ## Known Limitations
 
 - Natural-language interpretation is not universally reliable, particularly for ambiguous questions.
 - Arabic speech recognition and synthesis quality remain limited.
 - Multiplayer was manually verified on two localhost clients; cross-device compatibility is not established by that test.
-- Local AI and voice services require separate runtime dependencies and model files.
+- The first desktop preparation requires internet access, several GB of free storage and sufficient hardware resources for local inference. The launcher provisions missing dependencies and model files; source-based setup requires manual configuration.
+- Windows distribution has been exercised on the development machine; independent clean-machine verification is not yet established.
+- Both macOS native builds passed automated checks, but end-to-end acceptance on physical Macs, including GUI gameplay and microphone use, remains to be completed. The desktop release is therefore a release candidate.
+- macOS academic builds are ad-hoc-signed rather than notarized; see the packaging guide for platform-specific security and distribution considerations.
 - The current implementation uses Ollama, not NobodyWho; acceptance of this substitution for the course requirement remains to be confirmed.
 - The backend is intended for local academic use, not public deployment.
 
