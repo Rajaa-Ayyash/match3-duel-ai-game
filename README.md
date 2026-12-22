@@ -341,8 +341,6 @@ Automated regression results do not establish universal natural-language accurac
 
 ### System Integration & Technical Coordination
 
-Additional responsibilities led by Rajaa Ayyash included:
-
 - Integrating team-developed components and resolving merge conflicts.
 - Connecting multiplayer networking to the actual gameplay and combat mechanics.
 - Integrating AI functionality and performance analysis into both single-player and multiplayer modes.
