@@ -1,0 +1,78 @@
+name: Build Match-3 Duel for macOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      full_ai_smoke:
+        description: Download AI models and run extended integration smoke tests
+        type: boolean
+        default: false
+  push:
+    branches:
+      - feature/automatic-launcher
+    paths:
+      - '.github/workflows/build-macos.yml'
+      - 'packaging/macos/**'
+      - 'launcher/**'
+      - 'ai-backend/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: match3-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: macOS ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+            python_arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+            python_arch: x64
+    env:
+      MATCH3_FULL_AI_SMOKE: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_ai_smoke) || vars.MATCH3_FULL_AI_SMOKE == 'true' }}
+      PYTHON: python3
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install native Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: ${{ matrix.python_arch }}
+
+      - name: Build and verify macOS distribution
+        shell: bash
+        run: |
+          set -o pipefail
+          bash packaging/macos/build_macos.sh "${{ matrix.arch }}" 2>&1 | tee macos-build.log
+
+      - name: Upload distribution (not a public release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Match3Duel-macOS-${{ matrix.arch }}
+          path: |
+            packaging/macos/dist/release/Match3Duel-macOS-${{ matrix.arch }}.zip
+            packaging/macos/dist/release/Match3Duel-macOS-${{ matrix.arch }}.zip.sha256
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macOS-build-log-${{ matrix.arch }}
+          path: macos-build.log
+          if-no-files-found: ignore
+          retention-days: 14

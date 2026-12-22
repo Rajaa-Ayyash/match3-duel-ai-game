@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark"><title>Match-3 Duel · Launcher</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+  <header class="chrome">
+    <div class="brand" id="drag"><span class="brand-gem"></span><span>MATCH<span class="brand-dash">–</span>3 DUEL</span></div>
+    <div class="top-right"><span id="previewBadge" class="preview-badge" hidden>DESIGN PREVIEW</span><button id="motion" class="motion" title="Toggle animations" aria-pressed="false"><span class="motion-icon">✧</span><span id="motionLabel">Motion on</span></button><span class="chrome-divider"></span><button class="window-btn" id="minimize" aria-label="Minimize" title="Minimize">−</button><button class="window-btn close" id="close" aria-label="Close" title="Close">×</button></div>
+  </header>
+  <main class="layout">
+    <section class="hero" aria-label="Match-3 Duel">
+      <div class="hero-noise"></div><div class="hero-glow"></div>
+      <canvas id="magic" aria-hidden="true"></canvas>
+      <div class="hero-copy">
+        <div class="eyebrow"><span></span> ELEMENTAL PUZZLE COMBAT</div>
+        <h1>Match-3<br><em>Duel<span>.</span></em></h1>
+        <p>Match the elements.<br>Defeat your rival.</p>
+      </div>
+      <div class="art-label"><span class="art-dot"></span> FIVE ELEMENTS. ONE DUEL.</div>
+      <div class="bottom-hero">
+        <div class="gallery-head"><div><span class="tiny">EXPLORE THE GAME</span><h2>Inside the arena</h2></div><div class="gallery-arrows"><button id="prevGallery" aria-label="Previous screenshots">‹</button><button id="nextGallery" aria-label="Next screenshots">›</button></div></div>
+        <div class="gallery" id="gallery"></div>
+      </div>
+    </section>
+    <section class="control" aria-label="Game setup">
+      <div class="control-top"><div class="lumi-mark"><div class="lumi-crystal"><i></i><i></i><b></b></div><div class="lumi-halo"></div></div><div><div class="companion">LUMI <span> / </span> LOCAL AI</div><div class="connection"><span id="statusDot" class="status-dot"></span><span id="availability">Awaiting setup</span></div></div></div>
+      <div class="status-heading">
+        <p class="section-kicker" id="stateKicker">GAME LAUNCHER</p>
+        <h2 id="headline">Your next duel<br>awaits.</h2>
+        <p id="description">Prepare your game and Lumi's AI features, then enter the arena.</p>
+      </div>
+      <div class="progress-section">
+        <div class="progress-label"><span id="stepLabel">Preparation</span><span id="stepCount">0 / 8</span></div>
+        <div class="progress-track" role="progressbar" aria-label="Preparation steps" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"><div id="progressFill"></div></div>
+        <div class="tasks" id="tasks"></div>
+      </div>
+      <div class="activity" id="activity" role="status" aria-live="polite"><span class="activity-spark">✧</span><span id="activityText">First setup may download several GB of AI files.</span></div>
+      <div class="download-progress" id="downloadProgress" hidden><div><span id="downloadName"></span><span id="downloadPercent"></span></div><div class="download-track"><div id="downloadFill"></div></div></div>
+      <div class="actions">
+        <button class="primary" id="primary"><span class="button-icon" id="buttonIcon">✦</span><span id="buttonLabel">Prepare game</span><span class="button-arrow">↗</span></button>
+        <div class="action-footer"><span id="footnote">Already downloaded files will be reused.</span><button id="logs" class="text-btn">Logs <span>↗</span></button></div>
+      </div>
+    </section>
+  </main>
+  <footer class="footer"><span>GODOT ENGINE <i></i> LOCAL AI</span><div class="elements" aria-label="Fire, Water, Nature, Lightning, Magic"><span title="Fire" class="fire"></span><span title="Water" class="water"></span><span title="Nature" class="nature"></span><span title="Lightning" class="lightning"></span><span title="Magic" class="magic"></span></div><span>ENGLISH <i></i> العربية</span></footer>
+</div>
+<div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Game screenshot"><button id="closeLightbox" aria-label="Close screenshot">×</button><img id="largeImage" alt=""><div id="largeCaption"></div></div>
+<script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+<script src="app.js"></script>
+</body></html>
