@@ -1,4 +1,5 @@
 
+import subprocess
 from pathlib import Path
 
 from launcher.config import (
@@ -10,20 +11,10 @@ from launcher.config import (
 )
 
 
-def get_piper_worker_path():
-
-    executable = (
-        "PiperWorker.exe"
-        if IS_WINDOWS
-        else "PiperWorker"
-    )
+def get_piper_package_dir():
 
     if IS_PACKAGED:
-        return (
-            RUNTIME_DIR
-            / "piper"
-            / executable
-        )
+        return ROOT_DIR / "runtime" / "piper"
 
     platform_dir = (
         "windows"
@@ -37,8 +28,74 @@ def get_piper_worker_path():
         / platform_dir
         / "dist"
         / "PiperWorker"
-        / executable
     )
+
+
+def get_piper_worker_path():
+
+    executable = (
+        "PiperWorker.exe"
+        if IS_WINDOWS
+        else "PiperWorker"
+    )
+
+    return get_piper_package_dir() / executable
+
+
+def is_piper_runtime_ready():
+
+    executable = get_piper_worker_path()
+
+    if not executable.is_file():
+        return False
+
+    internal_dir = (
+        get_piper_package_dir() / "_internal"
+    )
+
+    if not internal_dir.is_dir():
+        return False
+
+    try:
+
+        result = subprocess.run(
+            [str(executable), "--help"],
+            cwd=str(get_piper_package_dir()),
+            capture_output=True,
+            timeout=30,
+            shell=False,
+            creationflags=(
+                subprocess.CREATE_NO_WINDOW
+                if IS_WINDOWS
+                else 0
+            ),
+        )
+
+        return result.returncode == 0
+
+    except (
+        OSError,
+        subprocess.TimeoutExpired,
+    ):
+        return False
+
+
+def ensure_piper_runtime(progress=print):
+
+    progress("Checking Piper voice runtime...")
+
+    executable = get_piper_worker_path()
+
+    if not is_piper_runtime_ready():
+
+        raise RuntimeError(
+            "Piper voice runtime is missing or invalid. "
+            f"Expected executable: {executable}"
+        )
+
+    progress("Piper voice runtime is ready.")
+
+    return executable
 
 
 def get_voice_environment():
@@ -54,7 +111,9 @@ def get_voice_environment():
     return {
         "VOICE_ENABLED": "true",
 
-        "WHISPER_EXECUTABLE": str(whisper_executable),
+        "WHISPER_EXECUTABLE": str(
+            whisper_executable
+        ),
 
         "WHISPER_MODEL_PATH": str(
             MODELS_DIR / "whisper" / "ggml-small.bin"
@@ -68,11 +127,15 @@ def get_voice_environment():
         ),
 
         "PIPER_EN_MODEL_PATH": str(
-            MODELS_DIR / "piper" / "en_US-lessac-medium.onnx"
+            MODELS_DIR
+            / "piper"
+            / "en_US-lessac-medium.onnx"
         ),
 
         "PIPER_AR_MODEL_PATH": str(
-            MODELS_DIR / "piper" / "ar_JO-kareem-medium.onnx"
+            MODELS_DIR
+            / "piper"
+            / "ar_JO-kareem-medium.onnx"
         ),
 
         "PIPER_TIMEOUT": "30",
@@ -105,7 +168,10 @@ def get_missing_voice_files():
 
 def is_voice_ready():
 
-    return not get_missing_voice_files()
+    return (
+        not get_missing_voice_files()
+        and is_piper_runtime_ready()
+    )
 
 
 def ensure_voice_models(progress=print):
