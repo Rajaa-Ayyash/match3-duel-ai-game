@@ -59,7 +59,15 @@
   const light=$('#lightbox');$$('.shot').forEach(b=>b.addEventListener('click',()=>{$('#lightbox-image').src=asset(b.dataset.src);$('#lightbox-image').alt=b.dataset.caption;$('#lightbox-caption').textContent=b.dataset.caption;light.showModal()}));
   const mac=$('#platform-dialog');$('#mac-select').addEventListener('click',()=>mac.showModal());
   $$('dialog').forEach(d=>{$('.close',d).addEventListener('click',()=>d.close());d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}})});
-  const config=window.MATCH3_DOWNLOADS;if(config){const assign=(id,entry)=>{if(entry?.url)$(id).href=entry.url};assign('#win-link',config.windows);assign('#mac-arm-link',config.macArm);assign('#mac-intel-link',config.macIntel);if(config.windows?.fullLauncher)$('#win-status').textContent='Full launcher · Local AI included via automatic setup';const macReady=config.macArm?.fullLauncher&&config.macIntel?.fullLauncher;if(macReady){$('#mac-status').textContent='Full launcher · Choose your architecture';$('#mac-dialog-message').textContent='Select the correct archive for your Mac, then extract it and open the launcher.';}else if(config.macArm?.fullLauncher||config.macIntel?.fullLauncher){$('#mac-status').textContent='Launcher availability differs by architecture';$('#mac-dialog-message').textContent='Check which architecture includes the full AI launcher. The other link is the game-only preview.';}if(config.windows?.fullLauncher&&macReady) $('.setup-note p').textContent='First launch needs an internet connection and several GB of storage for AI runtimes and models. Extract the entire ZIP, open the launcher, select Prepare game, then Play. No manual Python or Ollama setup required.';}
+  const config = window.MATCH3_DOWNLOADS;
+  if (config) {
+    const assign = (id, entry) => {
+      if (entry?.url) $(id).href = entry.url;
+    };
+    assign('#win-link', config.windows);
+    assign('#mac-arm-link', config.macArm);
+    assign('#mac-intel-link', config.macIntel);
+  }
   // Single disclosure at a time avoids a long accordion while retaining keyboard support.
   $$('.challenge-list details').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)$$('.challenge-list details').forEach(other=>{if(other!==d)other.open=false})}));
 })();
